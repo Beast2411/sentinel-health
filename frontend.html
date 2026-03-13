@@ -1,0 +1,1345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sentinel Health – Smarter Queues, Faster Care</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --blue:#2563EB;--blue-dk:#1D4ED8;--blue-lt:#EFF6FF;--blue-md:#DBEAFE;
+  --teal:#0D9488;--green:#059669;--green-lt:#ECFDF5;
+  --red:#DC2626;--red-lt:#FEF2F2;--amber:#D97706;--amber-lt:#FFFBEB;
+  --bg:#F8FAFC;--white:#fff;
+  --g100:#F1F5F9;--g200:#E2E8F0;--g300:#CBD5E1;--g400:#94A3B8;
+  --g500:#64748B;--g600:#475569;--g700:#334155;--g800:#1E293B;--g900:#0F172A;
+  --r:12px;--rsm:8px;--f:'Inter',sans-serif;
+  --sh:0 1px 3px rgba(0,0,0,.08),0 4px 12px rgba(0,0,0,.05);
+  --shlg:0 4px 6px rgba(0,0,0,.05),0 10px 30px rgba(0,0,0,.1);
+}
+html{scroll-behavior:smooth}
+body{font-family:var(--f);background:var(--bg);color:var(--g900);font-size:14px;line-height:1.6}
+::-webkit-scrollbar{width:5px}::-webkit-scrollbar-thumb{background:var(--g300);border-radius:3px}
+a{text-decoration:none}
+
+/* NAV */
+.nav{position:fixed;top:0;left:0;right:0;z-index:1000;background:rgba(255,255,255,.97);
+  border-bottom:1px solid var(--g200);height:60px;display:flex;align-items:center;
+  justify-content:space-between;padding:0 24px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.nav-logo{display:flex;align-items:center;gap:8px;cursor:pointer}
+.nav-logo-icon{width:32px;height:32px;background:var(--blue);border-radius:8px;
+  display:flex;align-items:center;justify-content:center;font-size:16px}
+.nav-logo-text{font-size:16px;font-weight:700;color:var(--g900)}
+.nav-logo-text span{color:var(--blue)}
+.nav-links{display:flex;gap:2px}
+.nav-link{background:none;border:none;padding:6px 14px;border-radius:6px;font-family:var(--f);
+  font-size:13.5px;font-weight:500;color:var(--g500);cursor:pointer;transition:all .15s}
+.nav-link:hover,.nav-link.on{color:var(--g900);background:var(--g100)}
+.nav-actions{display:flex;gap:8px;align-items:center}
+@media(max-width:700px){.nav-links{display:none}.nav{padding:0 16px}}
+
+/* BUTTONS */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;font-family:var(--f);
+  font-weight:600;cursor:pointer;border:none;transition:all .15s;border-radius:var(--rsm)}
+.btn-p{background:var(--blue);color:#fff;padding:9px 18px;font-size:13.5px}
+.btn-p:hover{background:var(--blue-dk);transform:translateY(-1px);box-shadow:0 4px 12px rgba(37,99,235,.3)}
+.btn-o{background:#fff;color:var(--g700);padding:8px 18px;font-size:13.5px;border:1.5px solid var(--g200)}
+.btn-o:hover{border-color:var(--blue);color:var(--blue)}
+.btn-g{background:none;color:var(--g500);padding:8px 14px;font-size:13.5px;border:none}
+.btn-g:hover{background:var(--g100);color:var(--g900)}
+.btn-sm{padding:6px 12px;font-size:13px}
+.btn-lg{padding:12px 24px;font-size:15px}
+.btn-blk{width:100%}
+.btn-w{background:#fff;color:var(--blue)}
+.btn-w:hover{background:var(--blue-lt)}
+.btn-wo{background:none;color:#fff;border:2px solid rgba(255,255,255,.5)}
+.btn-wo:hover{border-color:#fff}
+
+/* PAGES */
+.page{display:none;padding-top:60px;min-height:100vh}
+.page.active{display:block}
+
+/* ─── HERO ─── */
+.hero{background:#fff;padding:64px 24px 60px;border-bottom:1px solid var(--g200)}
+.hero-in{max-width:1080px;margin:0 auto;display:grid;grid-template-columns:1fr 400px;gap:56px;align-items:center}
+@media(max-width:900px){.hero-in{grid-template-columns:1fr}.hero-visual{display:none}}
+.hero-badge{display:inline-flex;align-items:center;gap:6px;background:var(--blue-lt);color:var(--blue);
+  border-radius:100px;padding:4px 12px;font-size:12px;font-weight:600;
+  text-transform:uppercase;letter-spacing:.04em;margin-bottom:16px}
+.hero h1{font-size:42px;font-weight:800;line-height:1.18;color:var(--g900);margin-bottom:16px}
+.hero h1 .ac{color:var(--blue)}
+.hero-sub{font-size:16px;color:var(--g500);line-height:1.75;max-width:480px;margin-bottom:28px}
+.hero-btns{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:36px}
+.hero-stats{display:flex;gap:36px;flex-wrap:wrap;padding-top:28px;border-top:1px solid var(--g200)}
+.hstat h3{font-size:28px;font-weight:800;color:var(--g900)}
+.hstat p{font-size:12px;color:var(--g500);margin-top:2px}
+.hero-visual{display:flex;flex-direction:column;gap:12px}
+.lcard{background:#fff;border:1.5px solid var(--g200);border-radius:var(--r);padding:18px;box-shadow:var(--shlg)}
+.lcard-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.lcard-lbl{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--g500)}
+.live-badge{display:inline-flex;align-items:center;gap:5px;background:var(--green-lt);
+  color:var(--green);border-radius:100px;padding:3px 9px;font-size:11px;font-weight:700}
+.pdot{width:6px;height:6px;background:var(--green);border-radius:50%;animation:pd 1.5s infinite}
+@keyframes pd{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.3;transform:scale(.7)}}
+.tok-big{font-size:44px;font-weight:800;color:var(--blue);line-height:1}
+.tok-row{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
+.tchip{background:var(--g100);border-radius:6px;padding:4px 10px;font-size:12px;font-weight:600;color:var(--g600)}
+.tchip.me{background:var(--blue-lt);color:var(--blue)}
+.wbar{background:var(--g100);border-radius:100px;height:5px;overflow:hidden;margin-top:8px}
+.wfill{height:100%;border-radius:100px;background:linear-gradient(90deg,var(--blue),var(--teal));width:28%}
+.wmeta{display:flex;justify-content:space-between;font-size:11px;color:var(--g400);margin-top:4px}
+
+/* SECTIONS */
+.sec{padding:56px 24px}
+.sec-in{max-width:1080px;margin:0 auto}
+.sec.alt{background:#fff;border-top:1px solid var(--g200);border-bottom:1px solid var(--g200)}
+.stag{display:inline-block;background:var(--blue-lt);color:var(--blue);border-radius:100px;
+  padding:3px 12px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;margin-bottom:10px}
+.stitle{font-size:28px;font-weight:800;color:var(--g900);margin-bottom:8px}
+.ssub{color:var(--g500);font-size:14.5px;max-width:520px}
+
+/* PROBLEM */
+.pstats{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin-top:28px}
+.psc{background:#fff;border:1px solid var(--g200);border-radius:var(--r);padding:20px}
+.psn{font-size:28px;font-weight:800;margin-bottom:4px}
+.psd{font-size:13px;color:var(--g500)}
+
+/* FEATURES */
+.feat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin-top:28px}
+.fcard{background:var(--bg);border:1px solid var(--g200);border-radius:var(--r);padding:20px;transition:all .2s}
+.fcard:hover{background:#fff;box-shadow:var(--sh);border-color:var(--g300);transform:translateY(-2px)}
+.fcard-ic{width:40px;height:40px;border-radius:10px;display:flex;align-items:center;
+  justify-content:center;font-size:18px;margin-bottom:12px}
+.fcard h3{font-size:14px;font-weight:700;margin-bottom:6px}
+.fcard p{font-size:13px;color:var(--g500);line-height:1.6}
+
+/* HOW IT WORKS */
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));margin-top:28px}
+.step{padding:20px 16px;text-align:center;position:relative}
+.stepn{width:44px;height:44px;border-radius:50%;background:var(--blue);color:#fff;font-size:16px;
+  font-weight:800;display:flex;align-items:center;justify-content:center;margin:0 auto 12px}
+.step h3{font-size:14px;font-weight:700;margin-bottom:6px}
+.step p{font-size:13px;color:var(--g500)}
+.sarrow{position:absolute;right:-14px;top:22px;font-size:20px;color:var(--g300);z-index:1}
+
+/* CTA */
+.cta{background:var(--blue);padding:52px 24px}
+.cta-in{max-width:600px;margin:0 auto;text-align:center}
+.cta-in h2{font-size:28px;font-weight:800;color:#fff;margin-bottom:10px}
+.cta-in p{color:rgba(255,255,255,.75);font-size:15px;margin-bottom:24px}
+.cta-btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+
+/* FOOTER */
+.footer{background:#fff;border-top:1px solid var(--g200);padding:20px 24px;text-align:center;color:var(--g400);font-size:12px}
+
+/* ─── SEARCH PAGE ─── */
+.pw{max-width:1100px;margin:0 auto;padding:28px 24px}
+.ph h2{font-size:22px;font-weight:800}
+.ph p{color:var(--g500);font-size:13.5px;margin-top:3px;margin-bottom:20px}
+.sbar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:20px}
+.sinput{flex:2;min-width:200px;display:flex;align-items:center;gap:8px;background:#fff;
+  border:1.5px solid var(--g200);border-radius:var(--rsm);padding:9px 14px}
+.sinput:focus-within{border-color:var(--blue)}
+.sinput input{border:none;outline:none;font-family:var(--f);font-size:13.5px;color:var(--g900);background:none;width:100%}
+.sinput input::placeholder{color:var(--g400)}
+.fsel{background:#fff;border:1.5px solid var(--g200);border-radius:var(--rsm);padding:9px 14px;
+  font-family:var(--f);font-size:13px;color:var(--g700);outline:none;cursor:pointer;min-width:150px}
+.fsel:focus{border-color:var(--blue)}
+.map-box{background:#fff;border:1.5px solid var(--g200);border-radius:var(--r);
+  overflow:hidden;height:300px;margin-bottom:20px}
+#map{width:100%;height:100%}
+.tabs{display:flex;border-bottom:2px solid var(--g200);margin-bottom:20px}
+.tab{background:none;border:none;padding:10px 20px;font-family:var(--f);font-size:13.5px;
+  font-weight:600;color:var(--g500);cursor:pointer;border-bottom:2.5px solid transparent;
+  margin-bottom:-2px;transition:all .15s}
+.tab.on{color:var(--blue);border-bottom-color:var(--blue)}
+.cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
+
+/* CARDS */
+.hcard{background:#fff;border:1.5px solid var(--g200);border-radius:var(--r);padding:18px;
+  transition:all .2s;cursor:pointer}
+.hcard:hover{border-color:var(--blue);box-shadow:var(--sh)}
+.hcard h3{font-size:14.5px;font-weight:700;margin-bottom:4px}
+.hcard-addr{font-size:12.5px;color:var(--g500);margin-bottom:10px}
+.deptag{background:var(--g100);border-radius:100px;padding:3px 10px;font-size:11.5px;font-weight:600;color:var(--g600)}
+.dcard{background:#fff;border:1.5px solid var(--g200);border-radius:var(--r);padding:16px;
+  transition:all .2s;cursor:pointer;display:flex;gap:12px}
+.dcard:hover{border-color:var(--blue);box-shadow:var(--sh)}
+.dav{width:48px;height:48px;min-width:48px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700}
+.dcard h3{font-size:14px;font-weight:700;margin-bottom:2px}
+.dcard .ddept{font-size:12.5px;color:var(--g500);margin-bottom:6px}
+
+/* BADGES */
+.badge{display:inline-flex;align-items:center;padding:2px 8px;border-radius:100px;font-size:11.5px;font-weight:600}
+.b-blue{background:var(--blue-lt);color:var(--blue)}
+.b-green{background:var(--green-lt);color:var(--green)}
+.b-amber{background:var(--amber-lt);color:var(--amber)}
+.b-red{background:var(--red-lt);color:var(--red)}
+.b-gray{background:var(--g100);color:var(--g600)}
+.b-teal{background:#CCFBF1;color:var(--teal)}
+
+/* ─── QUEUE PAGE ─── */
+.qtop{background:#fff;border-bottom:1px solid var(--g200);padding:24px}
+.qtop-in{max-width:900px;margin:0 auto}
+.qmain{max-width:900px;margin:0 auto;padding:24px}
+.qdis{background:#fff;border:1.5px solid var(--g200);border-radius:var(--r);
+  padding:28px;text-align:center;margin-bottom:20px;box-shadow:var(--sh)}
+.qlbl{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--g500);margin-bottom:8px}
+.qbig{font-size:64px;font-weight:800;color:var(--blue);line-height:1;margin-bottom:6px}
+.qnext{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:16px 0}
+.qp{background:var(--g100);border-radius:8px;padding:6px 14px;font-size:13px;font-weight:700;color:var(--g600)}
+.qp.u{background:var(--blue-lt);color:var(--blue);border:1.5px solid var(--blue-md)}
+.qstats{display:flex;justify-content:center;gap:40px;flex-wrap:wrap;
+  margin-top:20px;padding-top:20px;border-top:1px solid var(--g200)}
+.qstat h4{font-size:22px;font-weight:800}
+.qstat p{font-size:11px;color:var(--g500);margin-top:2px}
+.qgrid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:600px){.qgrid{grid-template-columns:1fr}}
+
+/* PANEL */
+.panel{background:#fff;border:1.5px solid var(--g200);border-radius:var(--r);overflow:hidden}
+.phead{padding:14px 18px;border-bottom:1px solid var(--g200);display:flex;align-items:center;justify-content:space-between}
+.phead h3{font-size:13.5px;font-weight:700}
+.pbody{padding:16px}
+.qli{display:flex;align-items:center;gap:10px;padding:10px 18px;border-bottom:1px solid var(--g100)}
+.qli:last-child{border-bottom:none}
+
+/* ─── DASHBOARD ─── */
+.dl{display:grid;grid-template-columns:220px 1fr;min-height:calc(100vh - 60px)}
+@media(max-width:820px){.dl{grid-template-columns:1fr}}
+.sb{background:#fff;border-right:1px solid var(--g200);padding:16px 10px;
+  position:sticky;top:60px;height:calc(100vh - 60px);overflow-y:auto}
+.sb-user{display:flex;align-items:center;gap:10px;padding:8px 10px 16px;
+  border-bottom:1px solid var(--g200);margin-bottom:16px}
+.sb-user p{font-size:13.5px;font-weight:700}
+.sb-user small{font-size:11.5px;color:var(--g500)}
+.sb-sec{margin-bottom:20px}
+.sb-lbl{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;
+  color:var(--g400);padding:0 10px;margin-bottom:4px}
+.si{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:6px;cursor:pointer;
+  color:var(--g500);font-size:13px;font-weight:500;transition:all .15s;border:none;background:none;width:100%;text-align:left}
+.si:hover{background:var(--g100);color:var(--g900)}
+.si.on{background:var(--blue-lt);color:var(--blue);font-weight:600}
+.si-ic{font-size:15px;width:18px;text-align:center}
+.mn{padding:24px;overflow-y:auto}
+@media(max-width:820px){.sb{display:none}.mn{padding:16px}}
+
+/* STAT CARDS */
+.scrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:14px;margin-bottom:20px}
+.sc{background:#fff;border:1.5px solid var(--g200);border-radius:var(--r);padding:16px}
+.sc label{font-size:11px;color:var(--g500);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.sc h2{font-size:26px;font-weight:800;margin-top:4px}
+.sc .tr{font-size:11.5px;margin-top:3px}
+.trup{color:var(--green)}.trdn{color:var(--red)}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:820px){.g2{grid-template-columns:1fr}}
+
+/* TABLE */
+.tw{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+th{padding:10px 14px;text-align:left;font-size:11px;font-weight:700;text-transform:uppercase;
+  letter-spacing:.05em;color:var(--g500);border-bottom:2px solid var(--g200);background:var(--bg)}
+td{padding:11px 14px;font-size:13px;border-bottom:1px solid var(--g100)}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:var(--bg)}
+
+/* FORMS */
+.fg{margin-bottom:14px}
+.fl{display:block;font-size:12px;font-weight:600;color:var(--g700);margin-bottom:5px}
+.fi{width:100%;background:var(--bg);border:1.5px solid var(--g200);border-radius:var(--rsm);
+  padding:9px 12px;color:var(--g900);font-family:var(--f);font-size:13.5px;outline:none;transition:border-color .15s}
+.fi:focus{border-color:var(--blue);background:#fff}
+.fi::placeholder{color:var(--g400)}
+textarea.fi{resize:vertical;min-height:80px}
+.fr{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:560px){.fr{grid-template-columns:1fr}}
+
+/* MODAL */
+.ov{position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:2000;
+  display:flex;align-items:center;justify-content:center;padding:16px;backdrop-filter:blur(4px)}
+.ov.hide{display:none}
+.modal{background:#fff;border-radius:16px;max-width:500px;width:100%;max-height:90vh;
+  overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,.15);animation:min .22s ease}
+@keyframes min{from{transform:scale(.96);opacity:0}to{transform:scale(1);opacity:1}}
+.mh{padding:18px 20px;border-bottom:1px solid var(--g200);display:flex;align-items:center;
+  justify-content:space-between;position:sticky;top:0;background:#fff;z-index:5}
+.mh h3{font-size:15px;font-weight:700}
+.mclose{background:var(--g100);border:none;cursor:pointer;width:28px;height:28px;border-radius:6px;
+  font-size:16px;color:var(--g500);display:flex;align-items:center;justify-content:center}
+.mclose:hover{background:var(--red-lt);color:var(--red)}
+.mb{padding:20px}
+
+/* TOAST */
+.tc{position:fixed;bottom:20px;right:20px;z-index:9999;display:flex;flex-direction:column;gap:8px}
+.toast{background:#fff;border:1.5px solid var(--g200);border-radius:12px;padding:12px 16px;
+  min-width:270px;display:flex;gap:10px;align-items:flex-start;box-shadow:var(--shlg);
+  animation:tin .25s ease}
+@keyframes tin{from{transform:translateX(110%);opacity:0}to{transform:translateX(0);opacity:1}}
+.toast strong{font-size:13px;display:block}
+.toast span.tb{font-size:12px;color:var(--g500)}
+.txc{margin-left:auto;cursor:pointer;color:var(--g400);font-size:16px;line-height:1;flex-shrink:0}
+.t-green{border-left:3px solid var(--green)}
+.t-blue{border-left:3px solid var(--blue)}
+.t-amber{border-left:3px solid var(--amber)}
+.t-red{border-left:3px solid var(--red)}
+
+/* BOOKING FLOW */
+.bflow{display:flex;align-items:center;margin-bottom:20px;overflow-x:auto;padding-bottom:4px;gap:0}
+.fs{display:flex;align-items:center;flex-shrink:0}
+.fd{width:30px;height:30px;border-radius:50%;border:2px solid var(--g300);display:flex;align-items:center;
+  justify-content:center;font-size:12px;font-weight:700;background:#fff;color:var(--g400)}
+.fs.done .fd{background:var(--green);border-color:var(--green);color:#fff}
+.fs.cur .fd{background:var(--blue);border-color:var(--blue);color:#fff}
+.fslbl{font-size:11.5px;font-weight:600;margin-left:6px;color:var(--g400);white-space:nowrap}
+.fs.cur .fslbl{color:var(--g900)}
+.fline{flex:1;height:2px;background:var(--g200);min-width:16px}
+.fline.done{background:var(--green)}
+
+/* SLOTS */
+.slot-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px;margin-top:8px}
+.slot{border:1.5px solid var(--g200);border-radius:var(--rsm);padding:8px;text-align:center;
+  cursor:pointer;font-size:12.5px;font-weight:600;color:var(--g600);background:#fff;transition:all .15s}
+.slot:hover:not(.taken){border-color:var(--blue);color:var(--blue);background:var(--blue-lt)}
+.slot.sel{background:var(--blue);border-color:var(--blue);color:#fff}
+.slot.taken{background:var(--bg);color:var(--g400);cursor:not-allowed;text-decoration:line-through}
+
+/* CONFIRM */
+.cfm-box{background:var(--green-lt);border:2px solid #A7F3D0;border-radius:var(--r);padding:24px;text-align:center}
+.cfm-tok{font-size:56px;font-weight:800;color:var(--blue);margin:10px 0}
+.cfm-row{display:flex;justify-content:center;gap:28px;flex-wrap:wrap;margin-top:12px}
+.cfm-row p{font-size:11.5px;color:var(--g500)}
+.cfm-row strong{font-size:15px;display:block;margin-top:2px}
+
+/* PAYMENT */
+.pms{display:flex;gap:8px;margin-bottom:16px}
+.pm{flex:1;padding:10px;border:2px solid var(--g200);border-radius:10px;text-align:center;
+  cursor:pointer;font-size:13px;font-weight:600;color:var(--g600);transition:all .15s;background:#fff}
+.pm.on{border-color:var(--blue);background:var(--blue-lt);color:var(--blue)}
+.card-vis{background:linear-gradient(135deg,#1D4ED8,#0D9488);border-radius:12px;padding:20px;color:#fff;margin-bottom:16px}
+.card-chip{width:34px;height:26px;background:rgba(255,255,255,.2);border-radius:4px;margin-bottom:16px}
+.card-num{font-size:16px;letter-spacing:.18em;margin-bottom:14px;font-family:monospace}
+.card-bot{display:flex;justify-content:space-between;font-size:12px;opacity:.8}
+.pay-sum{background:var(--bg);border-radius:10px;padding:14px;display:flex;
+  justify-content:space-between;align-items:center;margin-bottom:16px}
+
+/* MISC */
+.divl{height:1px;background:var(--g200);margin:14px 0;position:relative}
+.ni{display:flex;gap:10px;padding:12px 16px;border-bottom:1px solid var(--g100);align-items:flex-start}
+.ni:last-child{border-bottom:none}
+.nudot{width:7px;height:7px;background:var(--blue);border-radius:50%;margin-top:5px;flex-shrink:0}
+.nibody h4{font-size:13px;font-weight:600;margin-bottom:1px}
+.nibody p{font-size:12px;color:var(--g500)}
+.nit{margin-left:auto;font-size:11.5px;color:var(--g400);white-space:nowrap;flex-shrink:0}
+.pbar{background:var(--g100);border-radius:100px;height:6px;overflow:hidden}
+.pbarfill{height:100%;border-radius:100px;background:linear-gradient(90deg,var(--blue),var(--teal))}
+.rxcard{background:#fff;border:1.5px solid var(--g200);border-radius:var(--r);padding:16px}
+.mrow{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--g100);font-size:13px}
+.mrow:last-child{border-bottom:none}
+.avsm{width:36px;height:36px;min-width:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700}
+</style>
+</head>
+<body>
+
+<!-- ═══════ NAV ═══════ -->
+<nav class="nav">
+  <div class="nav-logo" onclick="gp('home')">
+    <div class="nav-logo-icon">🏥</div>
+    <span class="nav-logo-text">Sentinel <span>Health</span></span>
+  </div>
+  <div class="nav-links">
+    <button class="nav-link" onclick="gp('home')">Home</button>
+    <button class="nav-link" onclick="gp('search')">Find Hospital</button>
+    <button class="nav-link" onclick="gp('queue')">Live Queue</button>
+    <button class="nav-link" onclick="gp('pharmacy')">Pharmacy</button>
+  </div>
+  <div class="nav-actions" id="navA">
+    <button class="btn btn-o btn-sm" onclick="oa('login')">Log In</button>
+    <button class="btn btn-p btn-sm" onclick="oa('signup')">Sign Up</button>
+  </div>
+</nav>
+
+<!-- TOASTS -->
+<div class="tc" id="tc"></div>
+
+<!-- ═══════ AUTH MODAL ═══════ -->
+<div class="ov hide" id="authMod">
+  <div class="modal" style="max-width:420px">
+    <div class="mh"><h3 id="authT">Log In</h3><button class="mclose" onclick="cm('authMod')">×</button></div>
+    <div class="mb">
+      <div id="loginP">
+        <p style="font-size:13px;color:var(--g500);margin-bottom:12px">Quick demo access:</p>
+        <div style="display:flex;gap:8px;margin-bottom:16px">
+          <button class="btn btn-o btn-sm" style="flex:1" onclick="ql('patient')">👤 Patient</button>
+          <button class="btn btn-o btn-sm" style="flex:1" onclick="ql('doctor')">🩺 Doctor</button>
+          <button class="btn btn-o btn-sm" style="flex:1" onclick="ql('admin')">🏥 Admin</button>
+        </div>
+        <div class="divl"><span style="position:absolute;left:50%;transform:translateX(-50%) translateY(-50%);background:#fff;padding:0 8px;font-size:12px;color:var(--g400)">or</span></div>
+        <div class="fg" style="margin-top:14px"><label class="fl">Email</label><input type="email" class="fi" placeholder="you@example.com"></div>
+        <div class="fg"><label class="fl">Password</label><input type="password" class="fi" placeholder="••••••••"></div>
+        <button class="btn btn-p btn-blk" onclick="ql('patient')">Log In</button>
+        <p style="text-align:center;margin-top:14px;font-size:13px;color:var(--g500)">No account? <a href="#" style="color:var(--blue);font-weight:600" onclick="oa('signup');return false">Sign Up</a></p>
+      </div>
+      <div id="signupP" style="display:none">
+        <div class="fr">
+          <div class="fg"><label class="fl">First Name</label><input class="fi" placeholder="Rahul"></div>
+          <div class="fg"><label class="fl">Last Name</label><input class="fi" placeholder="Verma"></div>
+        </div>
+        <div class="fg"><label class="fl">Email</label><input type="email" class="fi" placeholder="you@example.com"></div>
+        <div class="fg"><label class="fl">Phone</label><input class="fi" placeholder="+91 98765 43210"></div>
+        <div class="fg"><label class="fl">Password</label><input type="password" class="fi" placeholder="Minimum 8 characters"></div>
+        <div class="fg"><label class="fl">I am a</label>
+          <select class="fi"><option>Patient</option><option>Doctor</option><option>Hospital Administrator</option><option>Pharmacist</option></select>
+        </div>
+        <button class="btn btn-p btn-blk" onclick="ql('patient')">Create Account</button>
+        <p style="text-align:center;margin-top:14px;font-size:13px;color:var(--g500)">Already have an account? <a href="#" style="color:var(--blue);font-weight:600" onclick="oa('login');return false">Log In</a></p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════ BOOKING MODAL ═══════ -->
+<div class="ov hide" id="bookMod">
+  <div class="modal">
+    <div class="mh"><h3>Book Appointment</h3><button class="mclose" onclick="cm('bookMod')">×</button></div>
+    <div class="mb">
+      <div class="bflow" id="bflow"></div>
+      <div id="bs1">
+        <p style="font-size:13px;color:var(--g500);margin-bottom:14px">Select a doctor:</p>
+        <div id="bdl" style="display:flex;flex-direction:column;gap:10px"></div>
+      </div>
+      <div id="bs2" style="display:none">
+        <div id="bdi" style="margin-bottom:16px"></div>
+        <div class="fg">
+          <label class="fl">Select Date</label>
+          <select class="fi"><option>Today – Friday, March 13, 2026</option><option>Tomorrow – Saturday, March 14, 2026</option><option>Monday, March 16, 2026</option></select>
+        </div>
+        <label class="fl">Available Time Slots</label>
+        <div class="slot-grid" id="bslots"></div>
+        <p style="font-size:11.5px;color:var(--g400);margin-top:8px">Strikethrough = already booked</p>
+      </div>
+      <div id="bs3" style="display:none">
+        <div class="fg"><label class="fl">Reason for Visit</label>
+          <select class="fi"><option>General Checkup</option><option>Fever & Cold</option><option>Follow-up Consultation</option><option>Lab Results Review</option><option>Prescription Renewal</option><option>Other</option></select>
+        </div>
+        <div class="fg"><label class="fl">Additional Notes (Optional)</label><textarea class="fi" placeholder="Describe your symptoms..."></textarea></div>
+        <div id="bsum" style="background:var(--bg);border-radius:10px;padding:16px;margin-bottom:14px"></div>
+        <button class="btn btn-p btn-blk" onclick="goPayment()">Proceed to Payment →</button>
+      </div>
+      <div id="bs4" style="display:none">
+        <div id="payF">
+          <p style="font-weight:700;font-size:14px;margin-bottom:14px">💳 Secure Payment</p>
+          <div class="pms">
+            <div class="pm on" onclick="selpm(this,'card')">💳 Card</div>
+            <div class="pm" onclick="selpm(this,'upi')">📱 UPI</div>
+            <div class="pm" onclick="selpm(this,'nb')">🏦 Net Banking</div>
+          </div>
+          <div id="pcard">
+            <div class="card-vis">
+              <div class="card-chip"></div>
+              <div class="card-num" id="cnprev">•••• •••• •••• ••••</div>
+              <div class="card-bot"><span id="cnameprev">CARD HOLDER</span><span id="cexpprev">MM / YY</span></div>
+            </div>
+            <div class="fg"><label class="fl">Card Number</label><input class="fi" placeholder="1234 5678 9012 3456" maxlength="19" oninput="fmtCard(this)"></div>
+            <div class="fg"><label class="fl">Name on Card</label><input class="fi" placeholder="Full name" oninput="document.getElementById('cnameprev').textContent=this.value.toUpperCase()||'CARD HOLDER'"></div>
+            <div class="fr">
+              <div class="fg"><label class="fl">Expiry</label><input class="fi" placeholder="MM / YY" maxlength="7" oninput="fmtExp(this)"></div>
+              <div class="fg"><label class="fl">CVV</label><input class="fi" placeholder="•••" maxlength="3" type="password"></div>
+            </div>
+          </div>
+          <div id="pupi" style="display:none">
+            <div class="fg"><label class="fl">UPI ID</label><input class="fi" placeholder="yourname@okaxis"></div>
+            <p style="font-size:12.5px;color:var(--g500)">A payment request will be sent to your UPI app.</p>
+          </div>
+          <div id="pnb" style="display:none">
+            <div class="fg"><label class="fl">Select Bank</label>
+              <select class="fi"><option>State Bank of India</option><option>HDFC Bank</option><option>ICICI Bank</option><option>Axis Bank</option><option>Kotak Mahindra Bank</option><option>Punjab National Bank</option></select>
+            </div>
+          </div>
+          <div class="pay-sum">
+            <div><p style="font-size:12px;color:var(--g500)">Consultation Fee</p><p id="payAmt" style="font-size:18px;font-weight:800">₹600</p></div>
+            <div style="text-align:right"><p style="font-size:11px;color:var(--g400)">Secured by</p><p style="font-size:12px;font-weight:700;color:var(--blue)">Sentinel Pay™</p></div>
+          </div>
+          <button class="btn btn-p btn-blk" onclick="doPay()">Pay Now 🔒</button>
+          <p style="text-align:center;font-size:11px;color:var(--g400);margin-top:8px">256-bit SSL · PCI DSS Compliant</p>
+        </div>
+        <div id="payProc" style="display:none;text-align:center;padding:32px">
+          <div style="font-size:32px;margin-bottom:12px">⏳</div>
+          <p style="font-weight:700;font-size:15px">Processing payment...</p>
+          <p style="font-size:13px;color:var(--g500);margin-top:4px">Please do not close this window</p>
+        </div>
+      </div>
+      <div id="bs5" style="display:none">
+        <div class="cfm-box">
+          <div style="font-size:40px">✅</div>
+          <h3 style="font-size:16px;font-weight:800;margin-top:8px">Appointment Confirmed!</h3>
+          <p style="color:var(--g500);font-size:13px;margin-top:4px">Payment successful. Your token number:</p>
+          <div class="cfm-tok" id="cfTok">A23</div>
+          <div class="cfm-row">
+            <div><p>Patients Ahead</p><strong id="cfAh">4</strong></div>
+            <div><p>Est. Wait</p><strong id="cfWt">36 min</strong></div>
+            <div><p>Doctor</p><strong id="cfDr">Dr. Mehta</strong></div>
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;margin-top:16px">
+          <button class="btn btn-p" style="flex:1" onclick="gp('queue');cm('bookMod')">📍 Track Queue</button>
+          <button class="btn btn-o" style="flex:1" onclick="cm('bookMod')">Done</button>
+        </div>
+      </div>
+      <div style="display:flex;justify-content:space-between;margin-top:16px" id="bnav">
+        <button class="btn btn-g" id="bbk" onclick="bprev()" style="display:none">← Back</button>
+        <button class="btn btn-p" id="bnx" onclick="bnxt()" style="margin-left:auto">Next →</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     HOME PAGE
+════════════════════════════════════════════ -->
+<div class="page active" id="page-home">
+
+  <div class="hero">
+    <div class="hero-in">
+      <div>
+        <div class="hero-badge">🏆 Hackathon 2026 · Smart Healthcare</div>
+        <h1>Skip the queue.<br>See your doctor <span class="ac">faster.</span></h1>
+        <p class="hero-sub">Book appointments online, get a digital token, and track the hospital queue live — so you only arrive when it's your turn.</p>
+        <div class="hero-btns">
+          <button class="btn btn-p btn-lg" onclick="reqAuth()">Book Appointment</button>
+          <button class="btn btn-o btn-lg" onclick="gp('queue')">View Live Queue</button>
+        </div>
+        <div class="hero-stats">
+          <div class="hstat"><h3>60%</h3><p>Less waiting time</p></div>
+          <div class="hstat"><h3>8</h3><p>Partner hospitals</p></div>
+          <div class="hstat"><h3>24K+</h3><p>Patients monthly</p></div>
+        </div>
+      </div>
+      <div class="hero-visual">
+        <div class="lcard">
+          <div class="lcard-top">
+            <span class="lcard-lbl">Live Queue – Dr. Arjun Mehta</span>
+            <span class="live-badge"><span class="pdot"></span>LIVE</span>
+          </div>
+          <div class="tok-big">A19</div>
+          <p style="font-size:12px;color:var(--g500);margin-top:4px">Now serving · Cardiology OPD</p>
+          <div class="tok-row">
+            <span class="tchip">A20</span><span class="tchip">A21</span><span class="tchip">A22</span><span class="tchip me">A23 (You)</span>
+          </div>
+        </div>
+        <div class="lcard">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+            <span class="lcard-lbl">Your Wait Time</span>
+            <span style="font-size:12px;color:var(--g400)">4 patients ahead</span>
+          </div>
+          <div style="font-size:28px;font-weight:800;color:var(--teal)">32 minutes</div>
+          <div class="wbar"><div class="wfill"></div></div>
+          <div class="wmeta"><span>Queue started 2:00 PM</span><span>Est. end ~6:15 PM</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PROBLEM -->
+  <div class="sec">
+    <div class="sec-in">
+      <div class="stag">The Problem</div>
+      <h2 class="stitle">Patients waste <span style="color:var(--red)">1–3 hours</span> waiting every day</h2>
+      <p class="ssub">Overcrowded OPDs and unpredictable wait times frustrate patients and waste productivity across India.</p>
+      <div class="pstats">
+        <div class="psc"><div class="psn" style="color:var(--red)">78%</div><p class="psd">Patients frustrated by long wait times</p></div>
+        <div class="psc"><div class="psn" style="color:var(--amber)">₹4,200</div><p class="psd">Avg. productivity lost per hospital visit</p></div>
+        <div class="psc"><div class="psn" style="color:var(--blue)">60%</div><p class="psd">Reduction in wait time with Sentinel Health</p></div>
+        <div class="psc"><div class="psn" style="color:var(--teal)">2.5×</div><p class="psd">OPD overcrowding at peak hours</p></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FEATURES -->
+  <div class="sec alt">
+    <div class="sec-in">
+      <div class="stag">Features</div>
+      <h2 class="stitle">Everything you need, in one place</h2>
+      <p class="ssub">From booking to prescription — Sentinel Health handles your entire hospital visit digitally.</p>
+      <div class="feat-grid">
+        <div class="fcard"><div class="fcard-ic" style="background:var(--blue-lt)">📅</div><h3>Smart Appointment Booking</h3><p>Choose your doctor, pick a slot, and get a token with your estimated wait time instantly.</p></div>
+        <div class="fcard"><div class="fcard-ic" style="background:var(--green-lt)">📊</div><h3>Live Queue Tracking</h3><p>Watch the queue in real-time from home. Leave only when you're 5 tokens away.</p></div>
+        <div class="fcard"><div class="fcard-ic" style="background:#FFF7ED">🗺️</div><h3>Interactive Hospital Map</h3><p>Find nearby hospitals on a live map. Filter by specialty and see real-time availability.</p></div>
+        <div class="fcard"><div class="fcard-ic" style="background:var(--green-lt)">💊</div><h3>Pharmacy Pre-Order</h3><p>Prescription is sent to pharmacy after your consultation. Medicines ready on pickup.</p></div>
+        <div class="fcard"><div class="fcard-ic" style="background:var(--amber-lt)">📋</div><h3>Digital Health Records</h3><p>All your prescriptions, lab reports, and consultations stored securely in one profile.</p></div>
+        <div class="fcard"><div class="fcard-ic" style="background:var(--red-lt)">🔔</div><h3>Smart Notifications</h3><p>Get alerted when 5 tokens are ahead, appointment reminders, and payment confirmations.</p></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- HOW IT WORKS -->
+  <div class="sec">
+    <div class="sec-in">
+      <div style="text-align:center"><div class="stag">How It Works</div></div>
+      <h2 class="stitle" style="text-align:center;margin-top:4px">4 simple steps to a better visit</h2>
+      <div class="steps">
+        <div class="step"><div class="stepn">1</div><h3>Find a Hospital</h3><p>Search by city or specialty. View doctors and live queue lengths on the map.</p><span class="sarrow">→</span></div>
+        <div class="step"><div class="stepn">2</div><h3>Book & Pay Online</h3><p>Select a doctor, pick a time slot, and pay the consultation fee securely.</p><span class="sarrow">→</span></div>
+        <div class="step"><div class="stepn">3</div><h3>Track Your Queue</h3><p>Watch the live queue from home. Get notified when you're 5 tokens away.</p><span class="sarrow">→</span></div>
+        <div class="step"><div class="stepn">4</div><h3>Consult & Collect</h3><p>See the doctor on time. Pick up pre-prepared medicines from the pharmacy.</p></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="cta">
+    <div class="cta-in">
+      <h2>Ready to skip the wait?</h2>
+      <p>Join thousands of patients across Delhi NCR who have made hospital visits stress-free.</p>
+      <div class="cta-btns">
+        <button class="btn btn-w btn-lg" onclick="ql('patient')">Get Started — It's Free</button>
+        <button class="btn btn-wo btn-lg" onclick="gp('search')">Browse Hospitals</button>
+      </div>
+    </div>
+  </div>
+  <div class="footer">© 2026 Sentinel Health Technologies Pvt. Ltd. · Delhi, India &nbsp;·&nbsp; Built for Hackathon 2026</div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     SEARCH PAGE
+════════════════════════════════════════════ -->
+<div class="page" id="page-search">
+  <div class="pw">
+    <div class="ph">
+      <h2>Find Hospitals & Doctors</h2>
+      <p>8 hospitals · 16 specialist doctors across Delhi NCR</p>
+    </div>
+    <div class="sbar">
+      <div class="sinput" style="flex:2"><span style="color:var(--g400)">🔍</span><input placeholder="Search hospitals, doctors, departments..." id="sq" oninput="filt()"></div>
+      <select class="fsel" id="scity" onchange="filt()"><option value="">All Cities</option><option>Delhi</option><option>Gurgaon</option><option>Noida</option><option>Faridabad</option></select>
+      <select class="fsel" id="sdept" onchange="filt()"><option value="">All Departments</option><option>Cardiology</option><option>General Medicine</option><option>Orthopedics</option><option>Dermatology</option><option>Neurology</option><option>Gynecology</option><option>Pediatrics</option><option>ENT</option><option>Ophthalmology</option><option>Psychiatry</option><option>Oncology</option></select>
+    </div>
+    <div class="map-box"><div id="map"></div></div>
+    <div class="tabs">
+      <button class="tab on" id="th" onclick="swt('H')">🏥 Hospitals (8)</button>
+      <button class="tab" id="td" onclick="swt('D')">🩺 Doctors (16)</button>
+    </div>
+    <div id="pH"><div class="cgrid" id="hcards"></div></div>
+    <div id="pD" style="display:none"><div class="cgrid" id="dcards"></div></div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     QUEUE PAGE
+════════════════════════════════════════════ -->
+<div class="page" id="page-queue">
+  <div class="qtop">
+    <div class="qtop-in">
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:16px">
+        <div><h2 style="font-size:20px;font-weight:800">Live Queue Tracker</h2><p style="color:var(--g500);font-size:13px;margin-top:2px">Real-time updates</p></div>
+        <span class="live-badge" style="font-size:12px;padding:5px 12px"><span class="pdot"></span>LIVE</span>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <select class="fsel" style="flex:1;min-width:200px" id="qhosp" onchange="updQ()"><option>CityCare Hospital – Delhi</option><option>Sunrise Multispeciality – Gurgaon</option><option>Green Valley Medical – Noida</option><option>Apollo Spectra – Delhi</option></select>
+        <select class="fsel" style="flex:1;min-width:200px" id="qdoc" onchange="updQ()"><option>Dr. Arjun Mehta – Cardiology</option><option>Dr. Neha Sharma – General Medicine</option><option>Dr. Vikram Kapoor – Orthopedics</option><option>Dr. Priya Nair – Dermatology</option></select>
+      </div>
+    </div>
+  </div>
+  <div class="qmain">
+    <div class="qdis">
+      <div class="qlbl">Currently Serving</div>
+      <div class="qbig" id="qct">A19</div>
+      <p style="color:var(--g500);font-size:13px">Dr. Arjun Mehta · Cardiology OPD · CityCare Hospital</p>
+      <div class="qnext" id="qnr"></div>
+      <div class="qstats">
+        <div class="qstat"><h4 id="qah" style="color:var(--blue)">4</h4><p>Patients Ahead</p></div>
+        <div class="qstat"><h4 id="qeta" style="color:var(--teal)">32 min</h4><p>Est. Wait</p></div>
+        <div class="qstat"><h4 id="qavg" style="color:var(--amber)">8 min</h4><p>Avg. Consult</p></div>
+      </div>
+    </div>
+    <div class="qgrid">
+      <div class="panel">
+        <div class="phead"><h3>Full Queue</h3><span class="badge b-green">Session Active</span></div>
+        <div id="fql"></div>
+      </div>
+      <div class="panel">
+        <div class="phead"><h3>Today's Stats</h3></div>
+        <div class="pbody">
+          <div style="margin-bottom:14px">
+            <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:6px"><span>Queue Progress</span><span style="font-weight:700">19 / 28 done</span></div>
+            <div class="pbar"><div class="pbarfill" style="width:68%"></div></div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:10px">
+            <div style="display:flex;justify-content:space-between;font-size:13px"><span style="color:var(--g500)">Completed</span><span class="badge b-green">19</span></div>
+            <div style="display:flex;justify-content:space-between;font-size:13px"><span style="color:var(--g500)">Waiting</span><span class="badge b-amber">4</span></div>
+            <div style="display:flex;justify-content:space-between;font-size:13px"><span style="color:var(--g500)">Avg. session</span><span style="font-weight:600">8.4 min</span></div>
+            <div style="display:flex;justify-content:space-between;font-size:13px"><span style="color:var(--g500)">Est. session end</span><span style="font-weight:600">6:15 PM</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div style="text-align:center;margin-top:20px;background:#fff;border:1.5px solid var(--g200);border-radius:var(--r);padding:20px">
+      <p style="color:var(--g500);margin-bottom:12px;font-size:13.5px">Don't have an appointment yet?</p>
+      <button class="btn btn-p" onclick="reqAuth()">Book an Appointment</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     PATIENT DASHBOARD
+════════════════════════════════════════════ -->
+<div class="page" id="page-patient">
+  <div class="dl">
+    <div class="sb">
+      <div class="sb-user">
+        <div class="avsm" style="background:var(--blue-lt);color:var(--blue)">RV</div>
+        <div><p>Rahul Verma</p><small>Patient</small></div>
+      </div>
+      <div class="sb-sec">
+        <div class="sb-lbl">My Account</div>
+        <button class="si on" onclick="sws('po',this)"><span class="si-ic">📊</span>Overview</button>
+        <button class="si" onclick="sws('pa',this)"><span class="si-ic">📅</span>Appointments</button>
+        <button class="si" onclick="sws('pq',this)"><span class="si-ic">🎫</span>My Queue</button>
+        <button class="si" onclick="sws('pr',this)"><span class="si-ic">📋</span>Health Records</button>
+        <button class="si" onclick="sws('px',this)"><span class="si-ic">💊</span>Prescriptions</button>
+        <button class="si" onclick="sws('pn',this)"><span class="si-ic">🔔</span>Notifications<span class="badge b-blue" style="margin-left:auto;font-size:10px">3</span></button>
+        <button class="si" onclick="sws('pp',this)"><span class="si-ic">👤</span>Profile</button>
+      </div>
+      <div class="sb-sec">
+        <div class="sb-lbl">Quick Actions</div>
+        <button class="si" onclick="obm()"><span class="si-ic">➕</span>Book Appointment</button>
+        <button class="si" onclick="gp('queue')"><span class="si-ic">📍</span>Track Queue</button>
+        <button class="si" onclick="gp('pharmacy')"><span class="si-ic">🏪</span>Pharmacy</button>
+      </div>
+    </div>
+    <div class="mn">
+      <!-- Overview -->
+      <div id="po">
+        <h2 style="font-size:18px;font-weight:800;margin-bottom:16px">Good afternoon, Rahul 👋</h2>
+        <div class="scrow">
+          <div class="sc"><label>Appointments</label><h2>12</h2><p class="tr trup">↑ 3 this month</p></div>
+          <div class="sc"><label>Active Token</label><h2 style="color:var(--blue)">A23</h2><p class="tr" style="color:var(--g500)">4 ahead · ~32 min</p></div>
+          <div class="sc"><label>Prescriptions</label><h2>5</h2><p class="tr" style="color:var(--g500)">Last: 2 days ago</p></div>
+          <div class="sc"><label>Lab Reports</label><h2>3</h2><p class="tr trup">All reviewed</p></div>
+        </div>
+        <div class="g2">
+          <div class="panel">
+            <div class="phead"><h3>Next Appointment</h3><span class="badge b-green">Today</span></div>
+            <div class="pbody">
+              <div style="display:flex;gap:12px;align-items:center;margin-bottom:14px">
+                <div class="avsm" style="background:var(--blue-lt);color:var(--blue);width:44px;height:44px;min-width:44px;font-size:13px">AM</div>
+                <div><p style="font-weight:700;font-size:14px">Dr. Arjun Mehta</p><p style="font-size:12.5px;color:var(--g500)">Cardiologist · CityCare Hospital</p><p style="font-size:12px;margin-top:2px">⏰ Today, 3:30 PM</p></div>
+              </div>
+              <div style="display:flex;align-items:center;justify-content:space-between">
+                <span class="badge b-blue">Token: A23</span>
+                <button class="btn btn-p btn-sm" onclick="gp('queue')">Track Queue</button>
+              </div>
+            </div>
+          </div>
+          <div class="panel"><div class="phead"><h3>Recent Notifications</h3></div><div id="on"></div></div>
+        </div>
+      </div>
+      <!-- Appointments -->
+      <div id="pa" style="display:none">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
+          <h2 style="font-size:18px;font-weight:800">My Appointments</h2>
+          <button class="btn btn-p btn-sm" onclick="obm()">+ Book New</button>
+        </div>
+        <div class="panel"><div class="tw"><table><thead><tr><th>Date</th><th>Doctor</th><th>Hospital</th><th>Token</th><th>Status</th><th></th></tr></thead><tbody id="atbl"></tbody></table></div></div>
+      </div>
+      <!-- Queue -->
+      <div id="pq" style="display:none">
+        <h2 style="font-size:18px;font-weight:800;margin-bottom:16px">My Queue Status</h2>
+        <div class="qdis" style="margin-bottom:16px">
+          <div class="qlbl">Currently Serving</div>
+          <div class="qbig">A19</div>
+          <div class="qnext"><span class="qp">A20</span><span class="qp">A21</span><span class="qp">A22</span><span class="qp u">A23 (You)</span></div>
+          <div class="qstats">
+            <div class="qstat"><h4 style="color:var(--blue)">4</h4><p>Ahead of You</p></div>
+            <div class="qstat"><h4 style="color:var(--teal)">32 min</h4><p>Est. Wait</p></div>
+          </div>
+        </div>
+        <div class="panel"><div class="pbody"><p style="font-size:13.5px;color:var(--g600)">💡 <strong>Pro tip:</strong> You'll get a notification when only 5 patients are ahead of you — so you can stay home until then!</p></div></div>
+      </div>
+      <!-- Records -->
+      <div id="pr" style="display:none">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
+          <h2 style="font-size:18px;font-weight:800">Health Records</h2>
+          <button class="btn btn-o btn-sm">+ Upload Report</button>
+        </div>
+        <div class="g2">
+          <div class="panel"><div class="phead"><h3>Past Consultations</h3></div><div class="tw"><table><thead><tr><th>Date</th><th>Doctor</th><th>Diagnosis</th></tr></thead><tbody id="ctbl"></tbody></table></div></div>
+          <div class="panel"><div class="phead"><h3>Lab Reports</h3></div><div class="pbody" id="llist" style="display:flex;flex-direction:column;gap:10px"></div></div>
+        </div>
+      </div>
+      <!-- Prescriptions -->
+      <div id="px" style="display:none">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
+          <h2 style="font-size:18px;font-weight:800">My Prescriptions</h2>
+          <button class="btn btn-o btn-sm" onclick="gp('pharmacy')">Order Medicines</button>
+        </div>
+        <div id="rxlist" style="display:flex;flex-direction:column;gap:12px"></div>
+      </div>
+      <!-- Notifications -->
+      <div id="pn" style="display:none">
+        <h2 style="font-size:18px;font-weight:800;margin-bottom:16px">Notifications</h2>
+        <div class="panel" id="nlist"></div>
+      </div>
+      <!-- Profile -->
+      <div id="pp" style="display:none">
+        <h2 style="font-size:18px;font-weight:800;margin-bottom:16px">My Profile</h2>
+        <div class="g2">
+          <div class="panel"><div class="phead"><h3>Personal Info</h3></div><div class="pbody">
+            <div class="fg"><label class="fl">Full Name</label><input class="fi" value="Rahul Verma"></div>
+            <div class="fr"><div class="fg"><label class="fl">Age</label><input class="fi" value="32" type="number"></div><div class="fg"><label class="fl">Blood Group</label><select class="fi"><option>O+</option><option>A+</option><option>B+</option><option>AB+</option></select></div></div>
+            <div class="fg"><label class="fl">Email</label><input class="fi" value="rahul.verma@email.com"></div>
+            <div class="fg"><label class="fl">Phone</label><input class="fi" value="+91 98765 43210"></div>
+            <button class="btn btn-p btn-sm" onclick="toast('✅','Profile Updated','Saved successfully.','green')">Save Changes</button>
+          </div></div>
+          <div class="panel"><div class="phead"><h3>Medical History</h3></div><div class="pbody">
+            <div class="fg"><label class="fl">Known Conditions</label><div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px"><span class="badge b-amber">Hypertension</span><span class="badge b-gray">Mild Asthma</span></div><input class="fi" placeholder="Add condition..."></div>
+            <div class="fg"><label class="fl">Allergies</label><div style="margin-bottom:8px"><span class="badge b-red">Penicillin</span></div><input class="fi" placeholder="Add allergy..."></div>
+            <div class="fg"><label class="fl">Emergency Contact</label><input class="fi" value="+91 87654 32109"></div>
+            <button class="btn btn-p btn-sm" onclick="toast('✅','Updated','Medical history saved.','green')">Update</button>
+          </div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     DOCTOR DASHBOARD
+════════════════════════════════════════════ -->
+<div class="page" id="page-doctor">
+  <div class="dl">
+    <div class="sb">
+      <div class="sb-user">
+        <div class="avsm" style="background:#FFF3E0;color:#E65100">AM</div>
+        <div><p>Dr. Arjun Mehta</p><small>Cardiologist</small></div>
+      </div>
+      <div class="sb-sec">
+        <div class="sb-lbl">Doctor Panel</div>
+        <button class="si on" onclick="sws('dq',this)"><span class="si-ic">🎫</span>Queue Management</button>
+        <button class="si" onclick="sws('dp',this)"><span class="si-ic">👥</span>Today's Patients</button>
+        <button class="si" onclick="sws('dr',this)"><span class="si-ic">📝</span>Write Prescription</button>
+        <button class="si" onclick="sws('ds',this)"><span class="si-ic">📅</span>My Schedule</button>
+      </div>
+    </div>
+    <div class="mn">
+      <div id="dq">
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:16px">
+          <h2 style="font-size:18px;font-weight:800">Queue Management</h2>
+          <button class="btn btn-p btn-sm" onclick="callnext()">▶ Call Next Token</button>
+        </div>
+        <div class="scrow">
+          <div class="sc"><label>Current Token</label><h2 style="color:var(--blue)" id="drtok">A19</h2></div>
+          <div class="sc"><label>Waiting</label><h2 id="drwait">9</h2></div>
+          <div class="sc"><label>Completed</label><h2 style="color:var(--green)" id="drdone">19</h2></div>
+          <div class="sc"><label>Avg. Duration</label><h2>8.4m</h2></div>
+        </div>
+        <div class="g2">
+          <div class="panel">
+            <div class="phead"><h3>Current Patient</h3><span class="badge b-green">In Consultation</span></div>
+            <div class="pbody">
+              <div style="display:flex;gap:12px;align-items:center;margin-bottom:12px">
+                <div class="avsm" style="background:var(--blue-lt);color:var(--blue);width:44px;height:44px;min-width:44px">MG</div>
+                <div><p style="font-weight:700;font-size:14px">Mohit Gupta</p><p style="font-size:12.5px;color:var(--g500)">Age: 45 · Male · Token A19</p><p style="font-size:12px;margin-top:2px">Chest pain & breathlessness</p></div>
+              </div>
+              <div style="display:flex;gap:6px;margin-bottom:12px"><span class="badge b-amber">Hypertension</span><span class="badge b-red">Penicillin Allergy</span></div>
+              <div style="display:flex;gap:8px">
+                <button class="btn btn-p btn-sm" style="flex:1" onclick="sws('dr',null)">Write Prescription</button>
+                <button class="btn btn-o btn-sm" style="flex:1" onclick="callnext()">Mark Complete ✓</button>
+              </div>
+            </div>
+          </div>
+          <div class="panel"><div class="phead"><h3>Queue</h3></div><div id="dql"></div></div>
+        </div>
+      </div>
+      <div id="dp" style="display:none">
+        <h2 style="font-size:18px;font-weight:800;margin-bottom:16px">Today's Patients</h2>
+        <div class="panel"><div class="tw"><table><thead><tr><th>Token</th><th>Patient</th><th>Age</th><th>Reason</th><th>Status</th></tr></thead><tbody id="dptbl"></tbody></table></div></div>
+      </div>
+      <div id="dr" style="display:none">
+        <h2 style="font-size:18px;font-weight:800;margin-bottom:16px">Write Prescription</h2>
+        <div class="panel"><div class="pbody">
+          <div class="fr"><div class="fg"><label class="fl">Patient</label><input class="fi" value="Mohit Gupta"></div><div class="fg"><label class="fl">Date</label><input class="fi" value="March 13, 2026"></div></div>
+          <div class="fg"><label class="fl">Diagnosis</label><input class="fi" placeholder="e.g. Essential Hypertension Stage 1"></div>
+          <label class="fl">Medicines</label>
+          <div id="mrows" style="display:flex;flex-direction:column;gap:8px;margin-top:8px;margin-bottom:10px">
+            <div style="display:grid;grid-template-columns:2fr 1fr 1fr 36px;gap:8px">
+              <input class="fi" placeholder="Medicine name" style="font-size:13px">
+              <input class="fi" placeholder="Dosage" style="font-size:13px">
+              <input class="fi" placeholder="Duration" style="font-size:13px">
+              <button style="background:var(--red-lt);border:none;color:var(--red);border-radius:6px;cursor:pointer;font-size:14px" onclick="this.parentElement.remove()">×</button>
+            </div>
+          </div>
+          <button class="btn btn-o btn-sm" onclick="addmed()" style="margin-bottom:14px">+ Add Medicine</button>
+          <div class="fg"><label class="fl">Notes</label><textarea class="fi" placeholder="Follow-up instructions, lifestyle advice..."></textarea></div>
+          <div style="display:flex;gap:8px">
+            <button class="btn btn-p btn-sm" onclick="issrx()">Issue Prescription 📋</button>
+            <button class="btn btn-o btn-sm">Save Draft</button>
+          </div>
+        </div></div>
+      </div>
+      <div id="ds" style="display:none">
+        <h2 style="font-size:18px;font-weight:800;margin-bottom:16px">My Schedule</h2>
+        <div class="panel"><div class="pbody">
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:20px">
+            <div style="background:var(--blue-lt);border-radius:10px;padding:14px;text-align:center"><p style="font-size:11px;color:var(--g500);margin-bottom:4px">Mon – Fri</p><p style="font-weight:700">9:00 AM – 1:00 PM</p><span class="badge b-blue" style="margin-top:6px">OPD</span></div>
+            <div style="background:#CCFBF1;border-radius:10px;padding:14px;text-align:center"><p style="font-size:11px;color:var(--g500);margin-bottom:4px">Mon – Sat</p><p style="font-weight:700">3:00 PM – 6:00 PM</p><span class="badge b-teal" style="margin-top:6px">Evening</span></div>
+          </div>
+          <p style="font-weight:700;font-size:13.5px;margin-bottom:12px">Today's Upcoming</p>
+          <div id="dsched" style="display:flex;flex-direction:column;gap:8px"></div>
+        </div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     ADMIN DASHBOARD
+════════════════════════════════════════════ -->
+<div class="page" id="page-admin">
+  <div class="dl">
+    <div class="sb">
+      <div class="sb-user">
+        <div class="avsm" style="background:var(--amber-lt);color:var(--amber);font-size:10px">ADM</div>
+        <div><p>CityCare Hospital</p><small>Administrator</small></div>
+      </div>
+      <div class="sb-sec">
+        <div class="sb-lbl">Admin Panel</div>
+        <button class="si on" onclick="sws('ao',this)"><span class="si-ic">📊</span>Overview</button>
+        <button class="si" onclick="sws('ad',this)"><span class="si-ic">🩺</span>Manage Doctors</button>
+        <button class="si" onclick="sws('aa',this)"><span class="si-ic">📅</span>All Appointments</button>
+        <button class="si" onclick="sws('aq',this)"><span class="si-ic">🎫</span>Queue Control</button>
+      </div>
+    </div>
+    <div class="mn">
+      <div id="ao">
+        <h2 style="font-size:18px;font-weight:800;margin-bottom:16px">Hospital Overview – CityCare Delhi</h2>
+        <div class="scrow">
+          <div class="sc"><label>Today's Patients</label><h2>142</h2><p class="tr trup">↑ 12% vs last week</p></div>
+          <div class="sc"><label>Active Queues</label><h2>4</h2><p class="tr" style="color:var(--g500)">All departments</p></div>
+          <div class="sc"><label>Doctors On Duty</label><h2>8</h2><p class="tr" style="color:var(--g500)">2 on call</p></div>
+          <div class="sc"><label>Avg. Wait Time</label><h2 style="color:var(--teal)">28m</h2><p class="tr trup">↓ Down 22%</p></div>
+        </div>
+        <div class="g2">
+          <div class="panel"><div class="phead"><h3>Department Load</h3></div><div class="pbody" id="dload"></div></div>
+          <div class="panel"><div class="phead"><h3>Doctor Status</h3></div><div id="drstat"></div></div>
+        </div>
+      </div>
+      <div id="ad" style="display:none">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px"><h2 style="font-size:18px;font-weight:800">Manage Doctors</h2><button class="btn btn-p btn-sm">+ Add Doctor</button></div>
+        <div class="panel"><div class="tw"><table><thead><tr><th>Doctor</th><th>Department</th><th>Schedule</th><th>Today</th><th>Status</th><th></th></tr></thead><tbody id="adrtbl"></tbody></table></div></div>
+      </div>
+      <div id="aa" style="display:none">
+        <h2 style="font-size:18px;font-weight:800;margin-bottom:16px">All Appointments Today</h2>
+        <div class="panel"><div class="tw"><table><thead><tr><th>Token</th><th>Patient</th><th>Doctor</th><th>Time</th><th>Reason</th><th>Status</th></tr></thead><tbody id="aapttbl"></tbody></table></div></div>
+      </div>
+      <div id="aq" style="display:none">
+        <h2 style="font-size:18px;font-weight:800;margin-bottom:16px">Queue Control Center</h2>
+        <div class="cgrid" id="aqc"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     PHARMACY PAGE
+════════════════════════════════════════════ -->
+<div class="page" id="page-pharmacy">
+  <div class="pw">
+    <div style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:24px">
+      <div><h2 style="font-size:22px;font-weight:800">Sentinel Pharmacy</h2><p style="color:var(--g500);font-size:13.5px;margin-top:2px">Pre-order medicines — ready when you arrive</p></div>
+      <span class="badge b-green" style="font-size:12px;padding:6px 14px">🟢 Open · 8 AM – 10 PM</span>
+    </div>
+    <div class="g2">
+      <div>
+        <div class="panel" style="margin-bottom:16px">
+          <div class="phead"><h3>Upload Prescription</h3></div>
+          <div class="pbody">
+            <div style="border:2px dashed var(--g300);border-radius:10px;padding:24px;text-align:center;cursor:pointer;background:var(--bg);margin-bottom:14px" onclick="toast('📄','Uploading...','Prescription being processed.','blue')">
+              <div style="font-size:28px;margin-bottom:6px">📄</div>
+              <p style="font-size:13.5px;font-weight:600">Click to upload prescription</p>
+              <p style="font-size:12px;color:var(--g500);margin-top:2px">PDF, JPG, PNG supported</p>
+            </div>
+            <p style="text-align:center;font-size:12.5px;color:var(--g400);margin-bottom:14px">— or select from your records —</p>
+            <div class="fg"><select class="fi"><option>Rx #001 – March 11, 2026 (Dr. Mehta)</option><option>Rx #002 – Feb 28, 2026 (Dr. Sharma)</option></select></div>
+            <button class="btn btn-p btn-blk" onclick="pharmord()">Submit to Pharmacy 💊</button>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="phead"><h3>My Orders</h3></div>
+          <div id="phorders">
+            <div class="ni"><span style="font-size:18px">💊</span><div class="nibody"><h4>Rx #001 – Order PH2024</h4><p>Amlodipine 5mg, Metoprolol 25mg, Aspirin 75mg</p></div><span class="badge b-green nit">Ready</span></div>
+            <div class="ni"><span style="font-size:18px">⏳</span><div class="nibody"><h4>Rx #002 – Order PH2023</h4><p>Cetirizine 10mg, Montelukast 10mg</p></div><span class="badge b-amber nit">Preparing</span></div>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="panel" style="margin-bottom:16px">
+          <div class="phead"><h3>Pharmacy Queue</h3><span class="live-badge"><span class="pdot"></span>LIVE</span></div>
+          <div class="pbody" style="text-align:center">
+            <div style="font-size:52px;font-weight:800;color:var(--teal);line-height:1;margin-bottom:6px">PH47</div>
+            <p style="color:var(--g500);font-size:13px;margin-bottom:16px">Currently dispensing</p>
+            <div style="display:flex;justify-content:space-around">
+              <div><p style="font-weight:800;font-size:20px">3</p><p style="font-size:12px;color:var(--g500)">Orders ahead</p></div>
+              <div><p style="font-weight:800;font-size:20px;color:var(--teal)">~12 min</p><p style="font-size:12px;color:var(--g500)">Est. ready</p></div>
+            </div>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="phead"><h3>Medicine Search</h3></div>
+          <div class="pbody">
+            <input class="fi" placeholder="Search medicines..." oninput="medsch(this.value)" style="margin-bottom:10px">
+            <div id="medres" style="display:flex;flex-direction:column;gap:6px"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     JAVASCRIPT
+════════════════════════════════════════════ -->
+<script>
+// ─── DATA ───────────────────────────────────
+const HOS=[
+  {id:1,name:'CityCare Hospital',city:'Delhi',addr:'15 Connaught Place, New Delhi',rating:4.7,beds:320,depts:['Cardiology','General Medicine','Orthopedics','Dermatology','Neurology'],wait:'~28 min',lat:28.6315,lng:77.2167},
+  {id:2,name:'Sunrise Multispeciality Hospital',city:'Gurgaon',addr:'42, Sector 14, Gurgaon',rating:4.5,beds:180,depts:['General Medicine','Dermatology','Gynecology','Pediatrics'],wait:'~35 min',lat:28.4595,lng:77.0266},
+  {id:3,name:'Green Valley Medical Center',city:'Noida',addr:'88, Sector 62, Noida',rating:4.6,beds:240,depts:['Orthopedics','Cardiology','ENT','Ophthalmology'],wait:'~22 min',lat:28.6273,lng:77.3717},
+  {id:4,name:'Apollo Spectra Hospital',city:'Delhi',addr:'Nehru Place, New Delhi',rating:4.8,beds:400,depts:['Oncology','Cardiology','Neurology','Gastroenterology'],wait:'~40 min',lat:28.5493,lng:77.2519},
+  {id:5,name:'Max Healthcare – Saket',city:'Delhi',addr:'Press Enclave Road, Saket',rating:4.7,beds:550,depts:['Cardiology','Neurology','Psychiatry','Orthopedics'],wait:'~45 min',lat:28.5277,lng:77.2126},
+  {id:6,name:'Medanta – The Medicity',city:'Gurgaon',addr:'Sector 38, Gurgaon',rating:4.9,beds:1250,depts:['Cardiology','Oncology','Neurology','Organ Transplant'],wait:'~50 min',lat:28.438,lng:77.02},
+  {id:7,name:'Yatharth Super Speciality',city:'Noida',addr:'Sector 110, Noida',rating:4.4,beds:300,depts:['General Medicine','Pediatrics','Gynecology','ENT'],wait:'~20 min',lat:28.575,lng:77.364},
+  {id:8,name:'Fortis Escorts Heart Institute',city:'Faridabad',addr:'Neelam Bata Road, Faridabad',rating:4.6,beds:350,depts:['Cardiology','Orthopedics','Dermatology','Psychiatry'],wait:'~30 min',lat:28.3907,lng:77.3113},
+];
+const DOC=[
+  {id:1,name:'Dr. Arjun Mehta',dept:'Cardiology',hosp:'CityCare Hospital',timing:'9AM–1PM | 3PM–6PM',avg:10,q:9,tok:'A19',fee:'₹600',exp:'15 yrs',ini:'AM',bg:'#EFF6FF',fg:'#2563EB'},
+  {id:2,name:'Dr. Neha Sharma',dept:'General Medicine',hosp:'Sunrise Hospital',timing:'10AM–2PM | 4PM–7PM',avg:8,q:12,tok:'B07',fee:'₹400',exp:'8 yrs',ini:'NS',bg:'#ECFDF5',fg:'#059669'},
+  {id:3,name:'Dr. Vikram Kapoor',dept:'Orthopedics',hosp:'Green Valley Medical',timing:'9AM–12PM | 2PM–5PM',avg:12,q:6,tok:'C14',fee:'₹800',exp:'20 yrs',ini:'VK',bg:'#FFFBEB',fg:'#D97706'},
+  {id:4,name:'Dr. Priya Nair',dept:'Dermatology',hosp:'CityCare Hospital',timing:'11AM–3PM',avg:8,q:8,tok:'D11',fee:'₹500',exp:'10 yrs',ini:'PN',bg:'#FEF2F2',fg:'#DC2626'},
+  {id:5,name:'Dr. Rohit Gupta',dept:'Neurology',hosp:'Apollo Spectra',timing:'9AM–1PM',avg:15,q:5,tok:'E09',fee:'₹900',exp:'18 yrs',ini:'RG',bg:'#EEF2FF',fg:'#4F46E5'},
+  {id:6,name:'Dr. Anita Verma',dept:'Gynecology',hosp:'Sunrise Hospital',timing:'10AM–3PM',avg:10,q:10,tok:'F15',fee:'₹650',exp:'12 yrs',ini:'AV',bg:'#FDF2F8',fg:'#9D174D'},
+  {id:7,name:'Dr. Sanjay Iyer',dept:'Pediatrics',hosp:'Yatharth Super Speciality',timing:'9AM–2PM',avg:8,q:14,tok:'G03',fee:'₹400',exp:'9 yrs',ini:'SI',bg:'#ECFDF5',fg:'#047857'},
+  {id:8,name:'Dr. Meera Pillai',dept:'Ophthalmology',hosp:'Green Valley Medical',timing:'11AM–4PM',avg:10,q:7,tok:'H21',fee:'₹550',exp:'14 yrs',ini:'MP',bg:'#F0F9FF',fg:'#0284C7'},
+  {id:9,name:'Dr. Arun Bose',dept:'ENT',hosp:'Yatharth Super Speciality',timing:'9AM–1PM | 3PM–6PM',avg:8,q:9,tok:'I12',fee:'₹450',exp:'11 yrs',ini:'AB',bg:'#F0FDF4',fg:'#15803D'},
+  {id:10,name:'Dr. Kavita Rao',dept:'Oncology',hosp:'Medanta – The Medicity',timing:'10AM–2PM',avg:20,q:4,tok:'J06',fee:'₹1200',exp:'22 yrs',ini:'KR',bg:'#FFFBEB',fg:'#B45309'},
+  {id:11,name:'Dr. Farhan Sheikh',dept:'Psychiatry',hosp:'Max Healthcare – Saket',timing:'2PM–7PM',avg:18,q:6,tok:'K08',fee:'₹1000',exp:'16 yrs',ini:'FS',bg:'#F5F3FF',fg:'#6D28D9'},
+  {id:12,name:'Dr. Nidhi Kapoor',dept:'General Medicine',hosp:'CityCare Hospital',timing:'9AM–2PM',avg:7,q:15,tok:'L02',fee:'₹350',exp:'6 yrs',ini:'NK',bg:'#EFF6FF',fg:'#1D4ED8'},
+  {id:13,name:'Dr. Ramesh Pillai',dept:'Cardiology',hosp:'Fortis Escorts Heart',timing:'9AM–1PM | 3PM–6PM',avg:12,q:8,tok:'M17',fee:'₹700',exp:'19 yrs',ini:'RP',bg:'#EFF6FF',fg:'#2563EB'},
+  {id:14,name:'Dr. Deepa Singh',dept:'Dermatology',hosp:'Max Healthcare – Saket',timing:'10AM–3PM',avg:8,q:11,tok:'N05',fee:'₹600',exp:'13 yrs',ini:'DS',bg:'#FEF2F2',fg:'#DC2626'},
+  {id:15,name:'Dr. Suresh Kumar',dept:'Orthopedics',hosp:'Medanta – The Medicity',timing:'8AM–12PM',avg:14,q:5,tok:'O19',fee:'₹900',exp:'25 yrs',ini:'SK',bg:'#FFFBEB',fg:'#92400E'},
+  {id:16,name:'Dr. Pooja Menon',dept:'Neurology',hosp:'Max Healthcare – Saket',timing:'11AM–5PM',avg:16,q:3,tok:'P11',fee:'₹850',exp:'10 yrs',ini:'PM',bg:'#EEF2FF',fg:'#4338CA'},
+];
+const QD=[
+  {tok:'A19',pt:'Mohit Gupta',age:45,reason:'Chest pain',status:'active'},
+  {tok:'A20',pt:'Ananya Singh',age:28,reason:'Fever',status:'waiting'},
+  {tok:'A21',pt:'Priya Das',age:52,reason:'Follow-up',status:'waiting'},
+  {tok:'A22',pt:'Suresh Kumar',age:38,reason:'Hypertension check',status:'waiting'},
+  {tok:'A23',pt:'Rahul Verma',age:32,reason:'Cardio follow-up',status:'waiting',me:true},
+  {tok:'A24',pt:'Kavya Patel',age:35,reason:'Breathlessness',status:'waiting'},
+  {tok:'A25',pt:'Deepak Nair',age:60,reason:'Diabetes review',status:'waiting'},
+  {tok:'A26',pt:'Meena Verma',age:44,reason:'General checkup',status:'waiting'},
+  {tok:'A27',pt:'Rohit Singh',age:29,reason:'Headache',status:'waiting'},
+];
+const APTS=[
+  {date:'Mar 13, 2026',doc:'Dr. Arjun Mehta',hosp:'CityCare',tok:'A23',st:'upcoming',reason:'Follow-up'},
+  {date:'Feb 28, 2026',doc:'Dr. Neha Sharma',hosp:'Sunrise',tok:'B12',st:'completed',reason:'Fever'},
+  {date:'Feb 14, 2026',doc:'Dr. Priya Nair',hosp:'CityCare',tok:'D08',st:'completed',reason:'Skin rash'},
+  {date:'Jan 20, 2026',doc:'Dr. Arjun Mehta',hosp:'CityCare',tok:'A31',st:'completed',reason:'Hypertension'},
+];
+const RXS=[
+  {id:'Rx #001',date:'Mar 11, 2026',doc:'Dr. Arjun Mehta',diag:'Essential Hypertension',meds:[{n:'Amlodipine 5mg',d:'1-0-0',dur:'30 days'},{n:'Metoprolol 25mg',d:'1-0-1',dur:'30 days'},{n:'Aspirin 75mg',d:'0-1-0',dur:'30 days'}]},
+  {id:'Rx #002',date:'Feb 28, 2026',doc:'Dr. Neha Sharma',diag:'Viral Fever',meds:[{n:'Paracetamol 500mg',d:'1-1-1',dur:'5 days'},{n:'Cetirizine 10mg',d:'0-0-1',dur:'7 days'}]},
+];
+const NTFS=[
+  {ic:'🚨',ti:"You're 5 tokens away!",bo:'Dr. Arjun Mehta · Token A23',t:'Just now',u:true},
+  {ic:'✅',ti:'Appointment Confirmed',bo:'Token A23 · Today 3:30 PM',t:'1h ago',u:true},
+  {ic:'💊',ti:'Prescription Ready',bo:'Rx #001 sent to pharmacy',t:'2h ago',u:true},
+  {ic:'🔔',ti:'Appointment Reminder',bo:'No upcoming appointments tomorrow',t:'Yesterday',u:false},
+];
+const MEDSDB=['Paracetamol 500mg','Amoxicillin 500mg','Metformin 500mg','Amlodipine 5mg','Atorvastatin 10mg','Omeprazole 20mg','Cetirizine 10mg','Azithromycin 250mg','Pantoprazole 40mg','Ibuprofen 400mg','Losartan 50mg','Metoprolol 25mg','Montelukast 10mg','Vitamin D3 60K IU','Calcium 500mg'];
+
+// ─── STATE ──────────────────────────────────
+let user=null,bstep=1,sdoc=null,sslot=null,ctok=19,wn=9,mapOn=false;
+
+// ─── NAVIGATION ────────────────────────────
+function gp(p){
+  document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));
+  const el=document.getElementById('page-'+p);
+  if(el) el.classList.add('active');
+  window.scrollTo(0,0);
+  if(p==='search'){rcards();setTimeout(initmap,150);}
+  if(p==='queue') rqueue();
+  if(p==='patient') rpat();
+  if(p==='doctor') rdoc();
+  if(p==='admin') radm();
+}
+
+// ─── AUTH ───────────────────────────────────
+function oa(t){
+  document.getElementById('authMod').classList.remove('hide');
+  document.getElementById('loginP').style.display=t==='login'?'':'none';
+  document.getElementById('signupP').style.display=t==='signup'?'':'none';
+  document.getElementById('authT').textContent=t==='login'?'Log In':'Create Account';
+}
+function cm(id){document.getElementById(id).classList.add('hide');}
+function ql(role){
+  cm('authMod'); user=role;
+  const nm={patient:'Rahul Verma',doctor:'Dr. Arjun Mehta',admin:'CityCare Admin'}[role];
+  document.getElementById('navA').innerHTML=`<span style="font-size:13px;color:var(--g500)">👤 ${nm}</span><button class="btn btn-o btn-sm" onclick="dash()">Dashboard</button><button class="btn btn-g btn-sm" onclick="logout()">Log Out</button>`;
+  toast('✅','Welcome back!','Logged in as '+nm,'green');
+  setTimeout(dash,900);
+}
+function dash(){if(user==='patient')gp('patient');else if(user==='doctor')gp('doctor');else if(user==='admin')gp('admin');}
+function logout(){user=null;document.getElementById('navA').innerHTML=`<button class="btn btn-o btn-sm" onclick="oa('login')">Log In</button><button class="btn btn-p btn-sm" onclick="oa('signup')">Sign Up</button>`;gp('home');toast('👋','Logged out','See you soon!','blue');}
+function reqAuth(){if(!user){oa('login');return;}obm();}
+
+// ─── MAP ─────────────────────────────────────
+function initmap(){
+  if(mapOn) return; mapOn=true;
+  const map=L.map('map').setView([28.52,77.15],10);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'© OpenStreetMap'}).addTo(map);
+  const cols=['#2563EB','#059669','#D97706','#DC2626','#4F46E5','#9D174D','#047857','#0284C7'];
+  HOS.forEach((h,i)=>{
+    const ic=L.divIcon({className:'',html:`<div style="width:30px;height:30px;background:${cols[i]};border-radius:50%;border:2.5px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.2);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;color:#fff">${i+1}</div>`,iconSize:[30,30],iconAnchor:[15,15]});
+    L.marker([h.lat,h.lng],{icon:ic}).addTo(map).bindPopup(`<div style="font-family:Inter,sans-serif;min-width:180px"><b style="font-size:13px">${h.name}</b><br><span style="font-size:11.5px;color:#64748B">${h.addr}</span><br><span style="font-size:11.5px">⭐ ${h.rating} · 🛏 ${h.beds} beds</span><br><span style="font-size:11.5px;color:#059669;font-weight:600">${h.wait} avg wait</span></div>`);
+  });
+}
+
+// ─── SEARCH ──────────────────────────────────
+function rcards(){
+  const q=(document.getElementById('sq')||{}).value||'',ql=q.toLowerCase();
+  const city=(document.getElementById('scity')||{}).value||'';
+  const dept=(document.getElementById('sdept')||{}).value||'';
+  const fh=HOS.filter(h=>(!ql||(h.name+h.city).toLowerCase().includes(ql))&&(!city||h.city===city)&&(!dept||h.depts.includes(dept)));
+  const fd=DOC.filter(d=>(!ql||(d.name+d.dept+d.hosp).toLowerCase().includes(ql))&&(!dept||d.dept===dept));
+  const hc=document.getElementById('hcards');
+  if(hc) hc.innerHTML=fh.length?fh.map(h=>`
+    <div class="hcard">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:4px"><h3>${h.name}</h3><span class="badge b-green">${h.wait}</span></div>
+      <p class="hcard-addr">📍 ${h.addr}</p>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px"><span class="badge b-gray">⭐ ${h.rating}</span><span class="badge b-gray">🛏 ${h.beds} beds</span><span class="badge b-gray">🏙 ${h.city}</span></div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px">${h.depts.slice(0,3).map(d=>`<span class="deptag">${d}</span>`).join('')}${h.depts.length>3?`<span class="deptag">+${h.depts.length-3}</span>`:''}</div>
+      <button class="btn btn-p btn-sm btn-blk" onclick="swt('D')">View Doctors →</button>
+    </div>`).join(''):'<p style="color:var(--g400);padding:20px">No hospitals found.</p>';
+  const dc=document.getElementById('dcards');
+  if(dc) dc.innerHTML=fd.length?fd.map(d=>`
+    <div class="dcard" onclick="obwd(${d.id})">
+      <div class="dav" style="background:${d.bg};color:${d.fg}">${d.ini}</div>
+      <div style="flex:1">
+        <h3>${d.name}</h3>
+        <p class="ddept">${d.dept} · <span style="color:var(--g400)">${d.exp} exp</span></p>
+        <p style="font-size:12px;color:var(--g500);margin-bottom:6px">🏥 ${d.hosp}</p>
+        <p style="font-size:11.5px;color:var(--g400)">⏰ ${d.timing}</p>
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-top:8px">
+          <div style="display:flex;gap:6px;flex-wrap:wrap"><span class="badge b-amber">Queue: ${d.q}</span><span class="badge b-gray">${d.fee}</span></div>
+          <button class="btn btn-p btn-sm" onclick="event.stopPropagation();obwd(${d.id})">Book</button>
+        </div>
+      </div>
+    </div>`).join(''):'<p style="color:var(--g400);padding:20px">No doctors found.</p>';
+}
+function filt(){rcards();}
+function swt(t){
+  document.getElementById('th').classList.toggle('on',t==='H');
+  document.getElementById('td').classList.toggle('on',t==='D');
+  document.getElementById('pH').style.display=t==='H'?'':'none';
+  document.getElementById('pD').style.display=t==='D'?'':'none';
+}
+
+// ─── BOOKING ─────────────────────────────────
+function obm(){if(!user){oa('login');return;}sdoc=null;sslot=null;bstep=1;rbstep(1);document.getElementById('bookMod').classList.remove('hide');}
+function obwd(id){if(!user){oa('login');return;}sdoc=DOC.find(d=>d.id===id);sslot=null;bstep=2;rbstep(2);document.getElementById('bookMod').classList.remove('hide');}
+function rbstep(s){
+  bstep=s;
+  [1,2,3,4,5].forEach(i=>{const el=document.getElementById('bs'+i);if(el)el.style.display=i===s?'':'none';});
+  document.getElementById('bnav').style.display=s>=4?'none':'';
+  document.getElementById('bbk').style.display=s>1&&s<4?'':'none';
+  document.getElementById('bnx').style.display=s<3?'':'none';
+  const lbs=['Doctor','Slot','Details','Payment','Confirmed'];
+  let h='';
+  lbs.forEach((l,i)=>{
+    const n=i+1,cls=n<s?'fs done':n===s?'fs cur':'fs';
+    h+=`<div class="${cls}"><div class="fd">${n<s?'✓':n}</div><span class="fslbl">${l}</span></div>`;
+    if(i<4) h+=`<div class="fline${n<s?' done':''}"></div>`;
+  });
+  document.getElementById('bflow').innerHTML=h;
+  if(s===1) rbdl();
+  if(s===2) rbslots();
+  if(s===3) rbsum();
+  if(s===4&&sdoc) document.getElementById('payAmt').textContent=sdoc.fee;
+}
+function rbdl(){
+  document.getElementById('bdl').innerHTML=DOC.slice(0,8).map(d=>`
+    <div class="dcard" style="cursor:pointer" onclick="selbd(${d.id})">
+      <div class="dav" style="background:${d.bg};color:${d.fg};width:42px;height:42px;min-width:42px;font-size:13px">${d.ini}</div>
+      <div style="flex:1">
+        <p style="font-weight:700;font-size:13.5px">${d.name}</p>
+        <p style="font-size:12px;color:var(--g500);margin-top:2px">${d.dept} · ${d.hosp}</p>
+        <div style="display:flex;gap:6px;margin-top:8px"><span class="badge b-amber">Queue: ${d.q}</span><span class="badge b-gray">${d.fee}</span><span class="badge b-gray">~${d.avg} min/pt</span></div>
+      </div>
+    </div>`).join('');
+}
+function selbd(id){sdoc=DOC.find(d=>d.id===id);rbstep(2);}
+function rbslots(){
+  if(sdoc) document.getElementById('bdi').innerHTML=`<div class="dcard" style="cursor:default;border-color:var(--blue);background:var(--blue-lt)"><div class="dav" style="background:${sdoc.bg};color:${sdoc.fg};width:40px;height:40px;min-width:40px;font-size:13px">${sdoc.ini}</div><div><p style="font-weight:700">${sdoc.name}</p><p style="font-size:12.5px;color:var(--g500)">${sdoc.dept} · ${sdoc.hosp}</p></div></div>`;
+  const slots=['9:00 AM','9:30 AM','10:00 AM','10:30 AM','11:00 AM','11:30 AM','3:00 PM','3:30 PM','4:00 PM','4:30 PM','5:00 PM','5:30 PM'];
+  const taken=[0,2,5,8];
+  document.getElementById('bslots').innerHTML=slots.map((s,i)=>`<div class="slot${taken.includes(i)?' taken':''}" onclick="selsl('${s}',this)">${s}</div>`).join('');
+}
+function selsl(s,el){if(el.classList.contains('taken'))return;document.querySelectorAll('.slot').forEach(x=>x.classList.remove('sel'));el.classList.add('sel');sslot=s;}
+function rbsum(){
+  const pa=sdoc?sdoc.q:4,avg=sdoc?sdoc.avg:8;
+  document.getElementById('bsum').innerHTML=`
+    <p style="font-weight:700;font-size:13px;margin-bottom:10px">Appointment Summary</p>
+    <div style="display:flex;flex-direction:column;gap:8px;font-size:13px">
+      <div style="display:flex;justify-content:space-between"><span style="color:var(--g500)">Doctor</span><span>${sdoc?.name||'—'}</span></div>
+      <div style="display:flex;justify-content:space-between"><span style="color:var(--g500)">Department</span><span>${sdoc?.dept||'—'}</span></div>
+      <div style="display:flex;justify-content:space-between"><span style="color:var(--g500)">Hospital</span><span>${sdoc?.hosp||'—'}</span></div>
+      <div style="display:flex;justify-content:space-between"><span style="color:var(--g500)">Time Slot</span><span>${sslot||'—'}</span></div>
+      <div style="display:flex;justify-content:space-between"><span style="color:var(--g500)">Consultation Fee</span><strong>${sdoc?.fee||'—'}</strong></div>
+      <div style="height:1px;background:var(--g200)"></div>
+      <div style="display:flex;justify-content:space-between"><span style="color:var(--g500)">Your Token</span><strong style="color:var(--blue)">A${19+pa+1}</strong></div>
+      <div style="display:flex;justify-content:space-between"><span style="color:var(--g500)">Est. Wait Time</span><strong style="color:var(--teal)">${pa*avg} minutes</strong></div>
+    </div>`;
+}
+function bnxt(){
+  if(bstep===1&&!sdoc){toast('⚠️','Select a Doctor','Please choose a doctor first.','amber');return;}
+  if(bstep===2&&!sslot){toast('⚠️','Select a Time Slot','Please choose an available slot.','amber');return;}
+  rbstep(bstep+1);
+}
+function bprev(){if(bstep>1)rbstep(bstep-1);}
+function goPayment(){rbstep(4);}
+function selpm(el,m){
+  document.querySelectorAll('.pm').forEach(x=>x.classList.remove('on')); el.classList.add('on');
+  document.getElementById('pcard').style.display=m==='card'?'':'none';
+  document.getElementById('pupi').style.display=m==='upi'?'':'none';
+  document.getElementById('pnb').style.display=m==='nb'?'':'none';
+}
+function fmtCard(el){let v=el.value.replace(/\D/g,'').substring(0,16);el.value=v.replace(/(.{4})/g,'$1 ').trim();document.getElementById('cnprev').textContent=el.value||'•••• •••• •••• ••••';}
+function fmtExp(el){let v=el.value.replace(/\D/g,'');if(v.length>2)v=v.substring(0,2)+' / '+v.substring(2,4);el.value=v;document.getElementById('cexpprev').textContent=v||'MM / YY';}
+function doPay(){
+  document.getElementById('payF').style.display='none';
+  document.getElementById('payProc').style.display='';
+  setTimeout(()=>{
+    const pa=sdoc?sdoc.q:4,avg=sdoc?sdoc.avg:8;
+    document.getElementById('cfTok').textContent='A'+(19+pa+1);
+    document.getElementById('cfAh').textContent=pa;
+    document.getElementById('cfWt').textContent=(pa*avg)+' min';
+    document.getElementById('cfDr').textContent=sdoc?.name||'Dr. Mehta';
+    rbstep(5);
+    toast('🎉','Booking Confirmed!','Token A'+(19+pa+1)+' · Payment successful','green');
+  },2500);
+}
+
+// ─── QUEUE ───────────────────────────────────
+function rqueue(){updQ();rfql();}
+function updQ(){
+  const di=(document.getElementById('qdoc')||{}).selectedIndex||0;
+  const d=DOC[di]||DOC[0];
+  const e=document.getElementById('qct');if(e)e.textContent=d.tok;
+  const a=document.getElementById('qah');if(a)a.textContent=d.q;
+  const et=document.getElementById('qeta');if(et)et.textContent=(d.q*d.avg)+' min';
+  const av=document.getElementById('qavg');if(av)av.textContent=d.avg+' min';
+  const nr=document.getElementById('qnr');
+  if(nr){const p=d.tok[0],b=parseInt(d.tok.slice(1));nr.innerHTML=[1,2,3].map(i=>`<span class="qp">${p}${b+i}</span>`).join('')+`<span class="qp u">${p}${b+4} (You)</span><span class="qp" style="opacity:.5">${p}${b+5}</span>`;}
+}
+function rfql(){
+  const el=document.getElementById('fql');if(!el)return;
+  el.innerHTML=QD.map(q=>`<div class="qli" style="${q.status==='active'?'background:var(--blue-lt)':''}${q.me?';background:var(--green-lt)':''}">
+    <span style="font-weight:800;font-size:13px;min-width:36px;color:${q.status==='active'?'var(--blue)':q.me?'var(--green)':'var(--g400)'}">${q.tok}</span>
+    <div style="flex:1"><p style="font-size:13px;font-weight:600">${q.pt}${q.me?' (You)':''}</p><p style="font-size:12px;color:var(--g500)">${q.reason}</p></div>
+    <span class="badge ${q.status==='active'?'b-blue':q.me?'b-green':'b-gray'}">${q.status==='active'?'Now':q.me?'You':'Waiting'}</span>
+  </div>`).join('');
+}
+
+// ─── PATIENT DASH ────────────────────────────
+function rpat(){
+  const on=document.getElementById('on');
+  if(on)on.innerHTML=NTFS.slice(0,3).map(n=>`<div class="ni">${n.u?'<div class="nudot"></div>':'<div style="width:7px"></div>'}<span style="font-size:16px">${n.ic}</span><div class="nibody"><h4>${n.ti}</h4><p>${n.bo}</p></div><span class="nit">${n.t}</span></div>`).join('');
+  const at=document.getElementById('atbl');
+  if(at)at.innerHTML=APTS.map(a=>`<tr><td>${a.date}</td><td>${a.doc}</td><td>${a.hosp}</td><td><span class="badge b-blue">${a.tok}</span></td><td><span class="badge ${a.st==='upcoming'?'b-green':'b-gray'}">${a.st}</span></td><td><button class="btn btn-o btn-sm">${a.st==='upcoming'?'Track':'View'}</button></td></tr>`).join('');
+  const ct=document.getElementById('ctbl');
+  if(ct)ct.innerHTML=[{date:'Feb 28, 2026',doc:'Dr. Neha Sharma',diag:'Acute Viral Fever'},{date:'Feb 14, 2026',doc:'Dr. Priya Nair',diag:'Contact Dermatitis'},{date:'Jan 20, 2026',doc:'Dr. Arjun Mehta',diag:'Essential Hypertension'}].map(c=>`<tr><td>${c.date}</td><td>${c.doc}</td><td>${c.diag}</td></tr>`).join('');
+  const ll=document.getElementById('llist');
+  if(ll)ll.innerHTML=[{n:'CBC Blood Test',d:'Feb 25, 2026',s:'Normal',ic:'🩸'},{n:'Lipid Profile',d:'Feb 25, 2026',s:'Review',ic:'💉'},{n:'ECG Report',d:'Jan 20, 2026',s:'Normal',ic:'❤️'}].map(r=>`<div style="display:flex;align-items:center;justify-content:space-between;padding:10px;background:var(--bg);border-radius:8px"><div style="display:flex;gap:10px;align-items:center"><span style="font-size:18px">${r.ic}</span><div><p style="font-size:13px;font-weight:600">${r.n}</p><p style="font-size:11.5px;color:var(--g500)">${r.d}</p></div></div><span class="badge ${r.s==='Normal'?'b-green':'b-amber'}">${r.s}</span></div>`).join('');
+  const rl=document.getElementById('rxlist');
+  if(rl)rl.innerHTML=RXS.map(rx=>`<div class="rxcard"><div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px"><div><p style="font-weight:700;font-size:14px">${rx.id} – ${rx.diag}</p><p style="font-size:12.5px;color:var(--g500)">${rx.doc} · ${rx.date}</p></div><span class="badge b-green">Active</span></div>${rx.meds.map(m=>`<div class="mrow"><span>${m.n}</span><span style="color:var(--g500)">${m.d} · ${m.dur}</span></div>`).join('')}<button class="btn btn-o btn-sm" style="margin-top:10px;width:100%" onclick="gp('pharmacy')">Order from Pharmacy</button></div>`).join('');
+  const nl=document.getElementById('nlist');
+  if(nl)nl.innerHTML=NTFS.map(n=>`<div class="ni">${n.u?'<div class="nudot"></div>':'<div style="width:7px"></div>'}<span style="font-size:16px">${n.ic}</span><div class="nibody"><h4>${n.ti}</h4><p>${n.bo}</p></div><span class="nit">${n.t}</span></div>`).join('');
+}
+
+// ─── DOCTOR DASH ─────────────────────────────
+function rdoc(){
+  const ql=document.getElementById('dql');
+  if(ql)ql.innerHTML=QD.map(q=>`<div class="qli" style="${q.status==='active'?'background:var(--blue-lt)':''}"><span style="font-weight:800;font-size:13px;min-width:36px;color:${q.status==='active'?'var(--blue)':'var(--g400)'}">${q.tok}</span><div style="flex:1"><p style="font-size:13px;font-weight:600">${q.pt}</p><p style="font-size:12px;color:var(--g500)">${q.reason}</p></div><span class="badge ${q.status==='active'?'b-blue':'b-gray'}">${q.status==='active'?'Now':'Waiting'}</span></div>`).join('');
+  const dp=document.getElementById('dptbl');
+  if(dp)dp.innerHTML=QD.map(q=>`<tr><td><span class="badge b-blue">${q.tok}</span></td><td>${q.pt}</td><td>${q.age}</td><td>${q.reason}</td><td><span class="badge ${q.status==='active'?'b-green':'b-gray'}">${q.status==='active'?'Active':'Waiting'}</span></td></tr>`).join('');
+  const sl=document.getElementById('dsched');
+  if(sl)sl.innerHTML=QD.slice(0,5).map((q,i)=>`<div style="display:flex;align-items:center;gap:10px;background:var(--bg);border-radius:8px;padding:10px 12px"><span style="font-size:12px;color:var(--g500);min-width:60px">${['3:00 PM','3:30 PM','4:00 PM','4:30 PM','5:00 PM'][i]}</span><span class="badge b-blue">${q.tok}</span><span style="font-size:13px;font-weight:600;flex:1">${q.pt}</span><span style="font-size:12px;color:var(--g500)">${q.reason}</span></div>`).join('');
+}
+function callnext(){
+  ctok++;wn=Math.max(0,wn-1);
+  const e=document.getElementById('drtok');if(e)e.textContent='A'+ctok;
+  const w=document.getElementById('drwait');if(w)w.textContent=wn;
+  const d=document.getElementById('drdone');if(d)d.textContent=ctok-1;
+  toast('📢','Next Token Called','Now serving: A'+ctok,'blue');
+}
+function addmed(){const r=document.createElement('div');r.style='display:grid;grid-template-columns:2fr 1fr 1fr 36px;gap:8px';r.innerHTML='<input class="fi" placeholder="Medicine name" style="font-size:13px"><input class="fi" placeholder="Dosage" style="font-size:13px"><input class="fi" placeholder="Duration" style="font-size:13px"><button style="background:var(--red-lt);border:none;color:var(--red);border-radius:6px;cursor:pointer;font-size:14px" onclick="this.parentElement.remove()">×</button>';document.getElementById('mrows').appendChild(r);}
+function issrx(){toast('📋','Prescription Issued','Sent to patient records and pharmacy.','green');}
+
+// ─── ADMIN DASH ──────────────────────────────
+function radm(){
+  const dl=document.getElementById('dload');
+  if(dl){const ds=[['Cardiology',82,'var(--red)'],['General Medicine',95,'var(--amber)'],['Orthopedics',55,'var(--blue)'],['Dermatology',68,'var(--teal)'],['Neurology',42,'var(--green)']];dl.innerHTML=ds.map(([n,p,c])=>`<div style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:5px"><span>${n}</span><span style="font-weight:600">${p}%</span></div><div class="pbar"><div class="pbarfill" style="width:${p}%;background:${c}"></div></div></div>`).join('');}
+  const dr=document.getElementById('drstat');
+  if(dr)dr.innerHTML=DOC.slice(0,6).map(d=>`<div class="qli"><div class="dav" style="background:${d.bg};color:${d.fg};width:34px;height:34px;min-width:34px;font-size:11px">${d.ini}</div><div style="flex:1"><p style="font-size:13px;font-weight:700">${d.name}</p><p style="font-size:12px;color:var(--g500)">${d.dept}</p></div><div style="text-align:right"><span class="badge b-green">Active</span><p style="font-size:11px;color:var(--g400);margin-top:3px">${d.q} waiting</p></div></div>`).join('');
+  const adt=document.getElementById('adrtbl');
+  if(adt)adt.innerHTML=DOC.slice(0,8).map(d=>`<tr><td><div style="display:flex;align-items:center;gap:8px"><div class="dav" style="background:${d.bg};color:${d.fg};width:28px;height:28px;min-width:28px;font-size:10px">${d.ini}</div>${d.name}</div></td><td>${d.dept}</td><td style="font-size:12px">${d.timing}</td><td>${d.q}</td><td><span class="badge b-green">Active</span></td><td><button class="btn btn-o btn-sm">Edit</button></td></tr>`).join('');
+  const aat=document.getElementById('aapttbl');
+  if(aat)aat.innerHTML=QD.map((q,i)=>`<tr><td><span class="badge b-blue">${q.tok}</span></td><td>${q.pt}</td><td>${DOC[i%4].name}</td><td style="font-size:12px">${['3:00','3:30','4:00','4:30','5:00','5:30','3:15','3:45','4:15'][i]} PM</td><td>${q.reason}</td><td><span class="badge ${q.status==='active'?'b-green':'b-gray'}">${q.status==='active'?'Active':'Waiting'}</span></td></tr>`).join('');
+  const aqc=document.getElementById('aqc');
+  if(aqc)aqc.innerHTML=DOC.slice(0,4).map(d=>`<div class="panel"><div class="phead"><h3>${d.dept}</h3><span class="badge b-green">Active</span></div><div class="pbody" style="text-align:center"><p style="font-size:11px;color:var(--g500);margin-bottom:4px">Serving</p><div style="font-size:40px;font-weight:800;color:var(--blue);line-height:1;margin-bottom:6px">${d.tok}</div><p style="font-size:12.5px;color:var(--g500);margin-bottom:14px">${d.q} waiting · ${d.name}</p><button class="btn btn-p btn-sm btn-blk" onclick="toast('📢','Token Called','Next patient called for ${d.dept}.','blue')">▶ Call Next</button></div></div>`).join('');
+}
+
+// ─── PHARMACY ────────────────────────────────
+function pharmord(){
+  toast('💊','Order Submitted!','Medicines ready in ~12 minutes.','green');
+  const po=document.getElementById('phorders');
+  if(po){const d=document.createElement('div');d.className='ni';d.innerHTML='<span style="font-size:18px">⏳</span><div class="nibody"><h4>New Order – Processing</h4><p>Scanning prescription...</p></div><span class="badge b-amber nit">Queued</span>';po.prepend(d);setTimeout(()=>{d.querySelector('.badge').className='badge b-green nit';d.querySelector('.badge').textContent='Ready';d.querySelector('.nibody p').textContent='Medicines ready for pickup!';toast('✅','Medicines Ready!','Collect from pharmacy counter.','green');},6000);}
+}
+function medsch(q){
+  const el=document.getElementById('medres');if(!q){el.innerHTML='';return;}
+  const r=MEDSDB.filter(m=>m.toLowerCase().includes(q.toLowerCase()));
+  el.innerHTML=r.length?r.map(m=>`<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 12px;background:var(--bg);border-radius:8px;font-size:13px"><span>${m}</span><span class="badge b-green">In Stock</span></div>`).join(''):'<p style="font-size:13px;color:var(--g400)">No medicines found.</p>';
+}
+
+// ─── SECTION SWITCH ──────────────────────────
+function sws(id,btn){
+  const el=document.getElementById(id);if(!el)return;
+  const parent=el.closest('.mn');
+  parent.querySelectorAll(':scope>div[id]').forEach(d=>d.style.display='none');
+  el.style.display='';
+  if(btn){btn.closest('.sb').querySelectorAll('.si').forEach(b=>b.classList.remove('on'));btn.classList.add('on');}
+}
+
+// ─── TOAST ───────────────────────────────────
+function toast(icon,title,body,type){
+  const c=document.getElementById('tc');
+  const t=document.createElement('div');
+  t.className=`toast t-${type}`;
+  t.innerHTML=`<span style="font-size:18px">${icon}</span><div style="flex:1"><strong>${title}</strong><span class="tb">${body}</span></div><span class="txc" onclick="this.parentElement.remove()">×</span>`;
+  c.appendChild(t);
+  setTimeout(()=>{t.style.transition='opacity .3s';t.style.opacity='0';setTimeout(()=>t.remove(),300);},4000);
+}
+
+// ─── INIT ────────────────────────────────────
+window.addEventListener('DOMContentLoaded',()=>{
+  gp('home');
+  setTimeout(()=>toast('🏥','Welcome to Sentinel Health','Use the demo buttons to log in and explore.','blue'),800);
+});
+setInterval(()=>{
+  if(Math.random()<0.025){ctok++;const e=document.getElementById('qct');if(e)e.textContent='A'+ctok;}
+},12000);
+</script>
+</body>
+</html>
